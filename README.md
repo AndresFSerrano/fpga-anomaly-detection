@@ -31,10 +31,12 @@ The C++ model of the circuit matches an exact fixed-point reference in 299,997 o
 | Signal efficiency at FPR 10⁻⁵ | LQ → bτ | A → 4ℓ | h± → τν | h⁰ → ττ |
 |---|---|---|---|---|
 | Paper, VAE D<sub>KL</sub> | 0.07 % | 5.27 % | 0.08 % | 0.11 % |
-| This repo, float, β = 1 | 0.10 % | 7.82 % | 0.08 % | 0.09 % |
-| This repo, 12-bit circuit | 0.14 % | 7.80 % | 0.12 % | 0.16 % |
+| This repo, float, β = 1 | 0.10 (0.09-0.11) % | 7.8 (7.6-8.0) % | 0.08 (0.07-0.10) % | 0.09 (0.08-0.11) % |
+| This repo, 12-bit circuit | 0.14 (0.13-0.15) % | 7.8 (7.6-7.9) % | 0.12 (0.11-0.13) % | 0.16 (0.14-0.17) % |
 
-There are 1.6 million background events in the test split, so FPR 10⁻⁵ means 16 events above threshold and these numbers carry roughly 25 % statistical uncertainty. As in the paper, the signals were also used to choose β.
+The ranges are 68 % bootstrap intervals over the test sample. That sample has 1.6 million background events, so only 16 of them sit above the threshold at FPR 10⁻⁵, and bootstrapping such an extreme quantile tends to give intervals that are a bit too narrow; I read them as a lower bound on the uncertainty. As in the paper, the signals were also used to choose β.
+
+![Trigger tail with bootstrap intervals](results/stage3/tail_uncertainty.png)
 
 ## Next
 
@@ -72,6 +74,7 @@ HLS:
 python convert_hls.py
 hls/run_hls.bat
 python plot_stage3.py
+python bootstrap_tail.py
 ```
 
 Models go to `models/`, numbers and figures to `results/`, and the HLS projects to `build/`.

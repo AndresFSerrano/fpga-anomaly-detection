@@ -1,0 +1,9 @@
+model,signal,tpr_pct,low_pct,high_pct,n_background,n_background_above,n_resamples
+float,leptoquark,0.1042,0.0927,0.1137,1600000,16,200
+float,Ato4l,7.8168,7.5917,8.0339,1600000,16,200
+float,hChToTauNu,0.0822,0.0697,0.1027,1600000,16,200
+float,hToTauTau,0.0884,0.0767,0.1061,1600000,16,200
+circuit,leptoquark,0.1415,0.132,0.1501,1600000,16,200
+circuit,Ato4l,7.8007,7.6182,7.9115,1600000,16,200
+circuit,hChToTauNu,0.1209,0.1112,0.1269,1600000,16,200
+circuit,hToTauTau,0.1562,0.1435,0.1661,1600000,16,200

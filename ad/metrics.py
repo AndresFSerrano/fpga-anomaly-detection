@@ -54,6 +54,17 @@ def efficiency_above(scores, threshold):
     return float(np.mean(scores > threshold))
 
 
+def bootstrap_tail(background, signals, fpr, n_resamples=200, seed=42):
+    """TPR at a background FPR for bootstrap resamples of the background and of each signal."""
+    rng = np.random.default_rng(seed)
+    values = {name: np.empty(n_resamples) for name in signals}
+    for index in range(n_resamples):
+        threshold = threshold_at_fpr(rng.choice(background, size=len(background)), fpr)
+        for name, signal in signals.items():
+            values[name][index] = efficiency_above(rng.choice(signal, size=len(signal)), threshold)
+    return values
+
+
 def lsb_histogram(reference, candidate, lsb, edges=(0, 1, 2, 5, 17)):
     """Per-event max |difference| in LSB units, counted in bins that start at each edge."""
     worst = np.max(np.abs(np.asarray(candidate) - np.asarray(reference)), axis=-1) / lsb
