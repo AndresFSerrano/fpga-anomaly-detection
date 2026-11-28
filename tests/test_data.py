@@ -1,7 +1,8 @@
 import numpy as np
 
-from ad.data import N_INPUTS, clean_features, fit_pt_scaler, packed_targets, presence_mask, split_indices
-from ad.metrics import kl_score, mu2_score, rz_score, tpr_at_fpr
+from ad.data import INPUT_MAX, N_INPUTS, clean_features, fit_pt_scaler, hardware_inputs, packed_targets, presence_mask, split_indices
+from ad.metrics import (best_by_tail, efficiency_above, kl_poly_score, kl_score, mu2_score, rz_score, threshold_at_fpr,
+                        tpr_at_fpr)
 
 
 def synthetic_particles(n_events=6, seed=0):
@@ -73,3 +74,34 @@ def test_tpr_at_fpr_on_separated_scores():
     tpr, threshold = tpr_at_fpr(background, signal, 1e-5)
     assert threshold > 99998.0
     assert tpr == 0.25
+
+
+def test_hardware_inputs_scale_and_clip_pt_only():
+    features = clean_features(synthetic_particles())
+    features[0, 9, 0] = 5000.0
+    inputs = hardware_inputs(features).reshape(-1, 19, 3)
+    assert inputs.shape == (6, 19, 3)
+    assert np.isclose(inputs[1, 1, 0], features[1, 1, 0] / 256.0)
+    assert inputs[0, 9, 0] == INPUT_MAX
+    assert INPUT_MAX == 8.0 - 2.0 ** -12
+    assert np.array_equal(inputs[:, :, 1:], features[:, :, 1:])
+
+
+def test_threshold_and_efficiency_with_ties():
+    background = np.array([0.0] * 95 + [1.0, 2.0, 3.0, 4.0, 5.0])
+    threshold = threshold_at_fpr(background, 0.02)
+    assert 3.0 <= threshold < 4.0
+    assert efficiency_above(background, threshold) == 0.02
+    assert efficiency_above(np.zeros(10), threshold_at_fpr(np.zeros(100), 0.01)) == 0.0
+
+
+def test_best_by_tail_uses_1e4_as_tiebreak():
+    candidates = [(0.1, 0.5, 1.0), (0.5, 0.7, 2.0), (0.8, 0.7, 3.0)]
+    assert best_by_tail(candidates)[0] == 0.8
+
+
+def test_kl_poly_matches_kl_for_small_log_variance():
+    mu = np.array([[0.5, -1.0, 0.0], [0.0, 0.0, 0.0]])
+    small = np.full_like(mu, 0.01)
+    assert np.allclose(kl_poly_score(mu, np.zeros_like(mu)), kl_score(mu, np.zeros_like(mu)))
+    assert np.allclose(kl_poly_score(mu, small), kl_score(mu, small), rtol=1e-3, atol=1e-6)

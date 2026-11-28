@@ -11,18 +11,12 @@ import tensorflow as tf
 from tensorflow import keras
 
 from ad.data import BACKGROUND_FILE, SIGNALS, flat_inputs, load_features, load_scaler, packed_targets, split_indices
-from ad.metrics import auc, kl_score, mu2_score, roc_points, rz_score, tpr_at_fpr
-from ad.models import load_vae, masked_mse
+from ad.metrics import PAPER_TABLE_1, auc, kl_score, mu2_score, roc_points, rz_score, tpr_at_fpr
+from ad.models import configure_tensorflow, load_vae, masked_mse
 from ad.plots import plot_roc_panels
 
 SCORES = [("ae", "IO"), ("vae", "IO"), ("vae", "KL"), ("vae", "Rz"), ("vae", "mu2")]
 SCORE_LABELS = {"IO": "IO (masked MSE)", "KL": r"$D_{KL}$", "Rz": r"$R_z$", "mu2": r"$\sum \mu^2$"}
-PAPER_TABLE_1 = {
-    ("ae", "IO"): {"leptoquark": (0.05, 95), "Ato4l": (3.56, 96), "hChToTauNu": (0.06, 96), "hToTauTau": (0.09, 87)},
-    ("vae", "IO"): {"leptoquark": (0.07, 93), "Ato4l": (5.23, 95), "hChToTauNu": (0.08, 95), "hToTauTau": (0.11, 85)},
-    ("vae", "KL"): {"leptoquark": (0.07, 92), "Ato4l": (5.27, 94), "hChToTauNu": (0.08, 94), "hToTauTau": (0.11, 81)},
-    ("vae", "Rz"): {"leptoquark": (0.06, 86), "Ato4l": (4.05, 93), "hChToTauNu": (0.07, 88), "hToTauTau": (0.10, 76)},
-}
 
 
 def parse_args():
@@ -57,8 +51,7 @@ def all_scores(features, pt_mean, pt_std, ae, vae, encoder, batch_size):
 
 def main():
     args = parse_args()
-    tf.config.threading.set_intra_op_parallelism_threads(4)
-    tf.config.threading.set_inter_op_parallelism_threads(2)
+    configure_tensorflow()
     data_dir, models_dir, results_dir = Path(args.data_dir), Path(args.models_dir), Path(args.results_dir)
     results_dir.mkdir(parents=True, exist_ok=True)
     pt_mean, pt_std, info = load_scaler(models_dir / "pt_scaler.json")

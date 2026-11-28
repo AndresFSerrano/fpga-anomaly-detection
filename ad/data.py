@@ -9,6 +9,10 @@ N_FEATURES = 3
 N_INPUTS = N_OBJECTS * N_FEATURES
 ETA_LIMITS = np.array([0.0] + [3.0] * 4 + [2.1] * 4 + [4.0] * 10, dtype=np.float32)
 SPLIT_FRACTIONS = (0.5, 0.1, 0.4)
+PT_SCALE = 256.0
+INPUT_BITS = 16
+INPUT_INTEGER_BITS = 3
+INPUT_MAX = 2.0 ** INPUT_INTEGER_BITS - 2.0 ** (INPUT_INTEGER_BITS + 1 - INPUT_BITS)
 BACKGROUND_FILE = "background_for_training.h5"
 SIGNALS = {
     "leptoquark": ("leptoquark_LOWMASS_lepFilter_13TeV.h5", r"$\mathrm{LQ} \to b\tau$"),
@@ -65,6 +69,13 @@ def fit_pt_scaler(features):
 def flat_inputs(features):
     """Flatten (N, 19, 3) features into the (N, 57) network input."""
     return features.reshape(len(features), N_INPUTS)
+
+
+def hardware_inputs(features):
+    """Flat input with pT / 256 clipped to the ap_fixed<16,4> range; eta and phi unchanged."""
+    scaled = features.copy()
+    scaled[:, :, 0] = np.minimum(scaled[:, :, 0] / PT_SCALE, INPUT_MAX)
+    return flat_inputs(scaled)
 
 
 def packed_targets(features, pt_mean, pt_std):

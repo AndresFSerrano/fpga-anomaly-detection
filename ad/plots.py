@@ -43,6 +43,29 @@ def plot_losses(history, path, title):
     plt.close(figure)
 
 
+def plot_series_panels(panels, path, title, xlabel, xscale="linear", n_cols=2):
+    """Line panels; each panel is (title, y label, y scale, [(label, x, y, color index, dashed)])."""
+    n_rows = (len(panels) + n_cols - 1) // n_cols
+    figure, axes = plt.subplots(n_rows, n_cols, figsize=(5.5 * n_cols, 4.4 * n_rows), squeeze=False)
+    for ax, (panel_title, ylabel, yscale, series) in zip(axes.flat, panels):
+        for label, x, y, color_index, dashed in series:
+            ax.plot(x, y, color=SERIES_COLORS[color_index], linewidth=2 if not dashed else 1.2,
+                    linestyle="--" if dashed else "-", marker=None if dashed else "o", markersize=4, label=label)
+        ax.set_xscale(xscale)
+        ax.set_yscale(yscale)
+        ax.set_xlabel(xlabel)
+        ax.set_ylabel(ylabel)
+        ax.set_title(panel_title)
+        styled_axes(ax)
+        ax.legend(frameon=False, labelcolor=TEXT, fontsize=8)
+    for ax in list(axes.flat)[len(panels):]:
+        ax.set_visible(False)
+    figure.suptitle(title, color=TEXT)
+    figure.tight_layout()
+    figure.savefig(path, dpi=150, facecolor="white")
+    plt.close(figure)
+
+
 def plot_roc_panels(panels, path, title, reference_fpr=1e-5):
     """ROC curves on log-log axes; panels is a list of (panel title, [(label, fpr, tpr)])."""
     n_cols = min(len(panels), 2)

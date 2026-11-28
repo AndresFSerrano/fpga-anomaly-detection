@@ -8,6 +8,14 @@ from ad.data import ETA_LIMITS, N_FEATURES, N_INPUTS, N_OBJECTS
 LATENT_DIM = 3
 
 
+def configure_tensorflow(seed=None):
+    """Limit CPU threads to 4 intra-op and 2 inter-op, and fix the random seeds when given."""
+    tf.config.threading.set_intra_op_parallelism_threads(4)
+    tf.config.threading.set_inter_op_parallelism_threads(2)
+    if seed is not None:
+        keras.utils.set_random_seed(seed)
+
+
 def rescale_output(output):
     """Map raw decoder outputs to (pT, eta_max * tanh, pi * tanh) per object."""
     shaped = tf.reshape(output, (-1, N_OBJECTS, N_FEATURES))

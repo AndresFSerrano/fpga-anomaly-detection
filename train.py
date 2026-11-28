@@ -7,11 +7,10 @@ from pathlib import Path
 
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 
-import tensorflow as tf
 from tensorflow import keras
 
-from ad.data import BACKGROUND_FILE, flat_inputs, fit_pt_scaler, load_features, packed_targets, save_scaler, split_indices
-from ad.models import build_autoencoder, build_vae, compile_model
+from ad.data import BACKGROUND_FILE, fit_pt_scaler, flat_inputs, load_features, packed_targets, save_scaler, split_indices
+from ad.models import build_autoencoder, build_vae, compile_model, configure_tensorflow
 from ad.plots import plot_losses
 
 
@@ -31,13 +30,6 @@ def parse_args():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--tag", default="")
     return parser.parse_args()
-
-
-def configure_tensorflow(seed):
-    """Limit CPU threads and fix all random seeds."""
-    tf.config.threading.set_intra_op_parallelism_threads(4)
-    tf.config.threading.set_inter_op_parallelism_threads(2)
-    keras.utils.set_random_seed(seed)
 
 
 def main():

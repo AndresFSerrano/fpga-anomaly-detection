@@ -1,0 +1,151 @@
+Model:
+  Precision:
+    default: fixed<16,6>
+  ReuseFactor: 1
+  Strategy: Latency
+  BramFactor: 1000000000
+  TraceOutput: false
+LayerName:
+  inputs:
+    Trace: false
+    Precision:
+      result: auto
+  input_q:
+    Trace: false
+    Precision:
+      result: fixed<16,4,RND_CONV,SAT,0>
+      table: fixed<18,8,TRN,WRAP,0>
+    ReuseFactor: 1
+    TableSize: 1024
+  input_bn:
+    Trace: false
+    Precision:
+      result: auto
+      scale: auto
+      bias: auto
+    ReuseFactor: 1
+  input_bn_q:
+    Trace: false
+    Precision:
+      result: fixed<16,10,RND_CONV,SAT,0>
+      table: fixed<18,8,TRN,WRAP,0>
+    ReuseFactor: 1
+    TableSize: 1024
+  enc1_dense:
+    Trace: false
+    Precision:
+      result: auto
+      weight: fixed<12,1,TRN,WRAP,0>
+      bias: fixed<12,1,TRN,WRAP,0>
+      accum: auto
+    ReuseFactor: 1
+  enc1_dense_linear:
+    Trace: false
+    Precision:
+      result: auto
+      table: fixed<18,8,TRN,WRAP,0>
+    ReuseFactor: 1
+    TableSize: 1024
+  enc1_bn:
+    Trace: false
+    Precision:
+      result: auto
+      scale: auto
+      bias: auto
+    ReuseFactor: 1
+  enc1_act:
+    Trace: false
+    Precision:
+      result: auto
+      param: auto
+      table: fixed<18,8,TRN,WRAP,0>
+    ReuseFactor: 1
+    TableSize: 1024
+  enc1_q:
+    Trace: false
+    Precision:
+      result: fixed<12,4,RND_CONV,SAT,0>
+      table: fixed<18,8,TRN,WRAP,0>
+    ReuseFactor: 1
+    TableSize: 1024
+  enc2_dense:
+    Trace: false
+    Precision:
+      result: auto
+      weight: fixed<12,1,TRN,WRAP,0>
+      bias: fixed<12,1,TRN,WRAP,0>
+      accum: auto
+    ReuseFactor: 1
+  enc2_dense_linear:
+    Trace: false
+    Precision:
+      result: auto
+      table: fixed<18,8,TRN,WRAP,0>
+    ReuseFactor: 1
+    TableSize: 1024
+  enc2_bn:
+    Trace: false
+    Precision:
+      result: auto
+      scale: auto
+      bias: auto
+    ReuseFactor: 1
+  enc2_act:
+    Trace: false
+    Precision:
+      result: auto
+      param: auto
+      table: fixed<18,8,TRN,WRAP,0>
+    ReuseFactor: 1
+    TableSize: 1024
+  enc2_q:
+    Trace: false
+    Precision:
+      result: fixed<12,4,RND_CONV,SAT,0>
+      table: fixed<18,8,TRN,WRAP,0>
+    ReuseFactor: 1
+    TableSize: 1024
+  mu:
+    Trace: false
+    Precision:
+      result: auto
+      weight: fixed<12,1,TRN,WRAP,0>
+      bias: fixed<12,1,TRN,WRAP,0>
+      accum: auto
+    ReuseFactor: 1
+  mu_linear:
+    Trace: false
+    Precision:
+      result: auto
+      table: fixed<18,8,TRN,WRAP,0>
+    ReuseFactor: 1
+    TableSize: 1024
+  log_var:
+    Trace: false
+    Precision:
+      result: auto
+      weight: fixed<12,1,TRN,WRAP,0>
+      bias: fixed<12,1,TRN,WRAP,0>
+      accum: auto
+    ReuseFactor: 1
+  log_var_linear:
+    Trace: false
+    Precision:
+      result: auto
+      table: fixed<18,8,TRN,WRAP,0>
+    ReuseFactor: 1
+    TableSize: 1024
+  mu_q:
+    Trace: false
+    Precision:
+      result: fixed<16,1,RND_CONV,SAT,0>
+      table: fixed<18,8,TRN,WRAP,0>
+    ReuseFactor: 1
+    TableSize: 1024
+  log_var_q:
+    Trace: false
+    Precision:
+      result: fixed<16,1,RND_CONV,SAT,0>
+      table: fixed<18,8,TRN,WRAP,0>
+    ReuseFactor: 1
+    TableSize: 1024
