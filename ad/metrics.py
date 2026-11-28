@@ -54,6 +54,13 @@ def efficiency_above(scores, threshold):
     return float(np.mean(scores > threshold))
 
 
+def lsb_histogram(reference, candidate, lsb, edges=(0, 1, 2, 5, 17)):
+    """Per-event max |difference| in LSB units, counted in bins that start at each edge."""
+    worst = np.max(np.abs(np.asarray(candidate) - np.asarray(reference)), axis=-1) / lsb
+    bins = np.searchsorted(np.asarray(edges, dtype=np.float64), np.rint(worst), side="right") - 1
+    return np.bincount(bins, minlength=len(edges))
+
+
 def tpr_at_fpr(background, signal, fpr):
     """Signal efficiency above the background score quantile that keeps a fraction fpr."""
     threshold = threshold_at_fpr(background, fpr)

@@ -21,6 +21,7 @@ python -m venv .venv
 .venv/Scripts/python convert_hls.py --reuse 19 --full-tail
 hls/run_hls.bat anomaly_trigger trigger_final csim synth cosim export
 .venv/Scripts/python report_hls.py --point trigger_final "Resource RF19, sequential encoder"
+.venv/Scripts/python plot_stage3.py
 ```
 
 Models are written to `models/`, metrics and figures to `results/stage1/`, `results/stage2/` and `results/stage3/`; HLS projects go to `build/`.
