@@ -27,6 +27,7 @@ create_clock -period 10 -name default
 set_clock_uncertainty 27%
 config_compile -name_max_length 80
 config_schedule -enable_dsp_full_reg=false
+config_op mul -latency 2
 
 if {"csim" in $steps} {
     csim_design

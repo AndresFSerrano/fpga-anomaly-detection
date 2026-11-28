@@ -19,6 +19,7 @@ OUTPUT_TYPE = (16, 1)
 WORD_BITS = 64
 VALUES_PER_WORD = 4
 N_LATENT = 3
+WIDE_MULTIPLIER_LATENCY = 4
 
 
 def quantize_fixed(x, bits, integer):
@@ -142,6 +143,32 @@ def share_activation_multipliers(output_dir):
     return shared in path.read_text(encoding="utf-8")
 
 
+def bind_latency(text, old, new):
+    """Replace old by new in a header once; True when the header ends up with new in it."""
+    if old in text:
+        text = text.replace(old, new)
+    return text, new in text
+
+
+def pipeline_wide_multipliers(output_dir, latency=WIDE_MULTIPLIER_LATENCY):
+    """Give the wide BatchNorm and LeakyReLU products their own pipelined DSP multiplier (BIND_OP latency).
+    The arithmetic is untouched, so the emulation stays bit-exact; only the schedule gets longer."""
+    utils = Path(output_dir) / "firmware" / "nnet_utils"
+    pragma = f"#pragma HLS BIND_OP variable=scaled op=mul impl=dsp latency={latency}"
+    product = "CONFIG_T::template product<data_T, typename CONFIG_T::scale_t>::product(data[ires], scale[ires])"
+    normalize = (f"            res[ires] = {product} +\n                        bias[ires];\n",
+                 f"            auto scaled = {product};\n            {pragma}\n            res[ires] = scaled + bias[ires];\n")
+    leaky = ("        else\n            res[ii] = alpha * datareg;\n",
+             f"        else {{\n            auto scaled = alpha * datareg;\n            {pragma}\n            res[ii] = scaled;\n        }}\n")
+    done = []
+    for name, (old, new) in [("nnet_batchnorm.h", normalize), ("nnet_activation.h", leaky)]:
+        path = utils / name
+        text, ok = bind_latency(path.read_text(encoding="utf-8"), old, new)
+        path.write_text(text, encoding="utf-8")
+        done.append(ok)
+    return all(done)
+
+
 def compile_emulation(hls_model):
     """Write the hls4ml project and build its C++ emulation library with the Vitis MinGW g++ through Git Bash."""
     if hls_model._top_function_lib is not None:
@@ -152,6 +179,7 @@ def compile_emulation(hls_model):
     hls_model.write()
     output_dir = Path(hls_model.config.get_output_dir())
     share_activation_multipliers(output_dir)
+    pipeline_wide_multipliers(output_dir)
     env = dict(os.environ, PATH=f"{MINGW_BIN};{os.environ['PATH']}")
     result = subprocess.run([str(BASH), "build_lib.sh"], cwd=output_dir, env=env, capture_output=True, text=True)
     if result.returncode != 0:

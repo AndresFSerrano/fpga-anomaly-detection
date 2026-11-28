@@ -4,4 +4,4 @@ trigger_v2,"RF 19/16, dataflow encoder, input BN rounded once, float32 alpha, Le
 trigger_rf57,"RF 57/64/48, dataflow encoder, LeakyReLU output in quantizer type, mul limit",353,3530.0,64,355,3550.0,64,8.492,True,16,5.7,60,27.3,55254,51.9,60755,114.2
 trigger_rf57_seq,"RF 57/64/48, sequential encoder",350,3500.0,350,355,3550.0,351,8.492,True,16,5.7,58,26.4,34417,32.3,42641,80.2
 trigger_rf19_seq,"RF 19/16, sequential encoder",159,1590.0,159,164,1640.0,160,8.151,True,45,16.1,171,77.7,39936,37.5,41433,77.9
-trigger_final,"RF 19/16, sequential encoder, ap_ctrl_hs batch wrapper (exported IP)",160,1600.0,160,,,,8.151,True,45,16.1,171,77.7,40142,37.7,41563,78.1
+trigger_final,"RF 19/16, sequential encoder, ap_ctrl_hs batch wrapper, multipliers pipelined for 100 MHz after place and route (exported IP)",179,1790.0,179,,,,7.268,True,45,16.1,159,72.3,35673,33.5,44315,83.3

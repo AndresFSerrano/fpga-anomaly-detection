@@ -20,7 +20,7 @@ The authors published the dataset on Zenodo (CC-BY 4.0): 4 million Standard Mode
 
 ![Bit-width scan](results/stage2/bit_scan.png)
 
-**Hardware.** hls4ml 1.3.1 with Vitis HLS 2022.2, at 100 MHz on the xc7z020. My first version needed 221 % of the LUTs. Sharing multipliers (reuse factor 19) and removing the dataflow FIFOs between layers brought it down to 78 % of the LUTs and 77 % of the DSPs, with a latency of 1.6 µs per event. The anomaly score and the comparison against a programmable threshold are also in the fabric, so the IP gives one trigger bit per event. That is much slower than the design in the paper, which ran on a far larger FPGA, but it fits.
+**Hardware.** hls4ml 1.3.1 with Vitis HLS 2022.2, for the xc7z020 at 100 MHz. My first version needed 221 % of the LUTs according to the HLS estimate. Sharing multipliers (reuse factor 19) and removing the dataflow FIFOs between layers brought the estimate under the size of the chip. That estimate was wrong in both directions. After place and route the whole design, with the DMA and the AXI interconnect, uses 42 % of the LUTs and 75 % of the DSPs, about half the LUTs HLS predicted, but it first missed 100 MHz by 1.4 ns. The slow paths were the wide multipliers of the BatchNorm and LeakyReLU layers, which carry 32 fractional bits so that the circuit stays bit-exact, and they had a single register stage. Giving them four stages, and the other multipliers two, closed timing with 0.35 ns to spare. The encoder now takes 179 clock cycles, 1.8 µs per event. The anomaly score and the comparison against a programmable threshold are also in the fabric, so the IP gives one trigger bit per event. That is much slower than the design in the paper, which ran on a far larger FPGA, but it fits.
 
 ![HLS design points](results/stage3/design_points.png)
 
@@ -78,3 +78,21 @@ python bootstrap_tail.py
 ```
 
 Models go to `models/`, numbers and figures to `results/`, and the HLS projects to `build/`.
+
+### Running on the board
+
+The overlay is built with Vivado 2022.2, also from `Z:\Xilinx`, and goes to `overlay/`. Then I pack 16,384 test events, the outputs the hls4ml emulation gives for them, the overlay and the C++ sources into one archive:
+
+```
+board/run_vivado.bat
+python prepare_board.py
+```
+
+The PYNQ-Z1 runs the PYNQ 3.0 image. I copy `build/board_payload.tar.gz` to it over the micro-USB console, unpack it and run:
+
+```
+tar xzf board_payload.tar.gz
+sudo bash anomaly-z1/run_board.sh
+```
+
+It loads the overlay, compares every output word with the emulation, times batches of 1 to 65,536 events through the DMA and runs the same C++ model on the ARM core for comparison. The numbers end up in `anomaly-z1/results/`.

@@ -1,0 +1,7 @@
+{
+  "design_point": "RF 19/16, sequential encoder, wide multipliers with 4 pipeline stages, the rest with 2",
+  "vivado_tag": "rf19_100_explore",
+  "fclk0_mhz": 100.0,
+  "first_event_cycles": 202,
+  "interval_cycles": 179
+}

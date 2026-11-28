@@ -2,7 +2,7 @@ import numpy as np
 
 from ad.data import N_INPUTS
 from ad.hls import (HIDDEN_INTEGER_BITS, apply_precisions, csynth_summary, integer_bits_signed, layer_precisions, output_words, pack_words,
-                    poly_score, quantize_fixed, reference_forward, score_code, to_raw, write_vectors)
+                    pipeline_wide_multipliers, poly_score, quantize_fixed, reference_forward, score_code, to_raw, write_vectors)
 from ad.models import build_vae
 from ad.quantized import build_quantized_encoder, load_float_weights
 from tests.test_quantized import RANGES
@@ -86,3 +86,18 @@ def test_csynth_summary_parses_a_minimal_report(tmp_path):
 def test_report_integer_handles_undef():
     from ad.hls import report_integer
     assert report_integer("164") == 164 and report_integer("undef") is None
+
+
+def test_pipeline_wide_multipliers_binds_the_batchnorm_and_leaky_relu_products(tmp_path):
+    utils = tmp_path / "firmware" / "nnet_utils"
+    utils.mkdir(parents=True)
+    product = "CONFIG_T::template product<data_T, typename CONFIG_T::scale_t>::product(data[ires], scale[ires])"
+    (utils / "nnet_batchnorm.h").write_text(f"            res[ires] = {product} +\n                        bias[ires];\n")
+    (utils / "nnet_activation.h").write_text("        else\n            res[ii] = alpha * datareg;\n")
+    assert pipeline_wide_multipliers(tmp_path, latency=3)
+    assert pipeline_wide_multipliers(tmp_path, latency=3)
+    batchnorm = (utils / "nnet_batchnorm.h").read_text()
+    activation = (utils / "nnet_activation.h").read_text()
+    assert batchnorm.count("BIND_OP variable=scaled op=mul impl=dsp latency=3") == 1
+    assert f"auto scaled = {product};" in batchnorm and "res[ires] = scaled + bias[ires];" in batchnorm
+    assert activation.count("latency=3") == 1 and "res[ii] = scaled;" in activation
