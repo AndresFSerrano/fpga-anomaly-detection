@@ -1,27 +1,77 @@
 # fpga-anomaly-detection
 
-Small-scale reproduction of Govorkova et al., Nat. Mach. Intell. 4, 154 (2022), arXiv:2108.03986.
-Stage 1 trains the float dense AE and VAE on the LHC anomaly detection challenge background and evaluates them on the four signal benchmarks.
-Stage 2 picks the VAE beta by the D_KL tail at FPR 1e-5 and quantizes the VAE encoder with QKeras (QAT and PTQ bit-width scan).
-Stage 3 converts the 12-bit encoder with hls4ml for Vitis HLS 2022.2 (xc7z020, 100 MHz), checks it against QKeras and exports an AXI-Stream trigger IP.
+A small reproduction of the Level-1 trigger anomaly detector from [Govorkova et al., Nature Machine Intelligence 4, 154 (2022)](https://arxiv.org/abs/2108.03986), scaled down to a PYNQ-Z1 board (Zynq-7020).
 
-Data (CC-BY 4.0, Zenodo records 5046389, 5046446, 5055454, 5061633, 5061688) goes in `data/`:
-`background_for_training.h5`, `Ato4l_lepFilter_13TeV.h5`, `leptoquark_LOWMASS_lepFilter_13TeV.h5`, `hToTauTau_13TeV_PU20.h5`, `hChToTauNu_13TeV_PU20.h5`.
+The idea of the paper is easy to state: train an autoencoder only on ordinary LHC collisions and keep the events it finds strange. At the L1 trigger that decision has to be made in hardware, in about a microsecond, while letting through roughly one background event in 100,000. I wanted to see how much of that I could rebuild with the public data, hls4ml and a much smaller FPGA.
+
+So far the model is trained, quantized and synthesized. Running it on the board is the next step.
+
+## The data
+
+The authors published the dataset on Zenodo (CC-BY 4.0): 4 million Standard Model events with at least one lepton, and four new-physics signals (A → 4ℓ, LQ → bτ, h⁰ → ττ, h± → τν) that the model never sees during training. Each event is what the L1 trigger reconstructs: missing transverse energy, up to 4 electrons, 4 muons and 10 jets, each with pT, η and φ. That makes 57 inputs, with zeros where an object is missing.
+
+## What I found
+
+**Choosing the model by the tail.** I first tuned the VAE the usual way, by AUC. The reconstruction AUCs came out within two points of Table 1 of the paper, but at a false positive rate of 10⁻⁵, which is where a trigger actually works, the KL score kept only 0.2 % of the A → 4ℓ signal against 5.3 % in the paper. Scanning β and choosing it by the efficiency at FPR 10⁻⁵ on held-out background fixed that: with β = 1 the KL score keeps 7.8 %. The price is an AUC 5 to 9 points below the paper. With this β the latent space collapses and the encoder behaves like a one-class model that only reacts to large deviations. I could not find a β that gives both, as the paper does; they did not publish theirs, and I only had the public sample to train on.
+
+![β scan](results/stage2/beta_scan.png)
+
+**Quantization.** Quantization-aware training did not work here. With β = 1 the loss is only the KL term, and with few bits the network falls into the trivial solution of a constant output. Post-training quantization of the float encoder keeps the full tail from 12 bits up, so that is the version that goes to hardware. Below 12 bits the tail is lost quickly. The 12-bit encoder does lose AUC (65 to 78 %), because rounding scrambles the order of the ordinary events, which all have very similar scores; the rare events stay on top, and those are the ones the trigger keeps.
+
+![Bit-width scan](results/stage2/bit_scan.png)
+
+**Hardware.** hls4ml 1.3.1 with Vitis HLS 2022.2, at 100 MHz on the xc7z020. My first version needed 221 % of the LUTs. Sharing multipliers (reuse factor 19) and removing the dataflow FIFOs between layers brought it down to 78 % of the LUTs and 77 % of the DSPs, with a latency of 1.6 µs per event. The anomaly score and the comparison against a programmable threshold are also in the fabric, so the IP gives one trigger bit per event. That is much slower than the design in the paper, which ran on a far larger FPGA, but it fits.
+
+![HLS design points](results/stage3/design_points.png)
+
+The C++ model of the circuit matches an exact fixed-point reference in 299,997 of 300,000 test events, and its trigger efficiencies are the same as those of the quantized Keras model.
+
+![Circuit vs QKeras](results/stage3/circuit_agreement.png)
+
+| Signal efficiency at FPR 10⁻⁵ | LQ → bτ | A → 4ℓ | h± → τν | h⁰ → ττ |
+|---|---|---|---|---|
+| Paper, VAE D<sub>KL</sub> | 0.07 % | 5.27 % | 0.08 % | 0.11 % |
+| This repo, float, β = 1 | 0.10 % | 7.82 % | 0.08 % | 0.09 % |
+| This repo, 12-bit circuit | 0.14 % | 7.80 % | 0.12 % | 0.16 % |
+
+There are 1.6 million background events in the test split, so FPR 10⁻⁵ means 16 events above threshold and these numbers carry roughly 25 % statistical uncertainty. As in the paper, the signals were also used to choose β.
+
+## Next
+
+Build the block design with an AXI DMA, run the IP on the PYNQ-Z1 and measure latency and throughput on the board, against its own ARM core.
+
+## Running it
+
+You need Python 3.11. The HLS part needs Vitis HLS 2022.2 on Windows; `hls/run_hls.bat` expects it in `Z:\Xilinx`. hls4ml does not build its C++ emulation on Windows out of the box, so `ad/hls.py` compiles it with the MinGW that comes with Vitis.
 
 ```
 python -m venv .venv
-.venv/Scripts/python -m pip install -r requirements.txt
-.venv/Scripts/python -m pytest
-.venv/Scripts/python train.py --model ae
-.venv/Scripts/python train.py --model vae --beta 0.01
-.venv/Scripts/python evaluate.py
-.venv/Scripts/python scan_beta.py
-.venv/Scripts/python train.py --model vae --beta 1.0 --tag _stage2 --results-dir results/stage2
-.venv/Scripts/python quantize.py
-.venv/Scripts/python convert_hls.py --reuse 19 --full-tail
-hls/run_hls.bat anomaly_trigger trigger_final csim synth cosim export
-.venv/Scripts/python report_hls.py --point trigger_final "Resource RF19, sequential encoder"
-.venv/Scripts/python plot_stage3.py
+source .venv/Scripts/activate
+pip install -r requirements.txt
+python download_data.py
 ```
 
-Models are written to `models/`, metrics and figures to `results/stage1/`, `results/stage2/` and `results/stage3/`; HLS projects go to `build/`.
+Float models (5 to 15 minutes each on a CPU):
+
+```
+python train.py ae
+python train.py vae
+python evaluate.py
+```
+
+β by the trigger tail, then quantization:
+
+```
+python scan_beta.py
+python quantize.py
+```
+
+HLS:
+
+```
+python convert_hls.py
+hls/run_hls.bat
+python plot_stage3.py
+```
+
+Models go to `models/`, numbers and figures to `results/`, and the HLS projects to `build/`.

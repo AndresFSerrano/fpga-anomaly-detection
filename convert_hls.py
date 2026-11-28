@@ -30,9 +30,9 @@ def parse_args():
     parser.add_argument("--output-dir", default="build/hls4ml_encoder")
     parser.add_argument("--project", default="anomaly_encoder")
     parser.add_argument("--strategy", default="Resource")
-    parser.add_argument("--reuse", type=int, default=16)
+    parser.add_argument("--reuse", type=int, default=19)
     parser.add_argument("--n-compare", type=int, default=300000)
-    parser.add_argument("--full-tail", action="store_true")
+    parser.add_argument("--skip-tail", action="store_true")
     parser.add_argument("--dataflow", action="store_true")
     parser.add_argument("--data-dir", default="data")
     parser.add_argument("--models-dir", default="models")
@@ -138,7 +138,7 @@ def main():
     fired = write_vectors(args.vectors, vector_x, *hls_outputs(hls_model, vector_x), threshold_code)
     print(f"vectors: {len(vector_x)} events, threshold code {threshold_code}, expected triggers {fired}", flush=True)
 
-    if args.full_tail:
+    if not args.skip_tail:
         float_encoder = keras.models.load_model(args.float_encoder, compile=False)
         signal_inputs = {name: quantize_fixed(hardware_inputs(values), *INPUT_TYPE).astype(np.float32)
                          for name, values in signal_features.items()}

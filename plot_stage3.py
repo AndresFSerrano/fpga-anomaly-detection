@@ -1,8 +1,9 @@
-"""Stage 3 figures: HLS design points and agreement between the hls4ml circuit, QKeras and the exact reference."""
+"""Stage 3 summary: collect the Vitis HLS reports, then plot the design points and the circuit agreement."""
 import argparse
 import csv
 import json
 import os
+import shutil
 from argparse import Namespace
 from pathlib import Path
 
@@ -15,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from ad.data import BACKGROUND_FILE, SIGNALS, hardware_inputs, load_features, load_scaler, split_indices
-from ad.hls import INPUT_TYPE, OUTPUT_TYPE, poly_score, quantize_fixed, reference_forward
+from ad.hls import INPUT_TYPE, OUTPUT_TYPE, csynth_summary, loop_iteration_latency, poly_score, quantize_fixed, reference_forward
 from ad.metrics import lsb_histogram
 from ad.models import configure_tensorflow
 from ad.plots import GRID, SERIES_COLORS, TEXT, TEXT_SECONDARY, styled_axes
@@ -40,15 +41,52 @@ def parse_args():
     parser.add_argument("--ranges", default="results/stage2/ranges.json")
     parser.add_argument("--results-dir", default="results/stage3")
     parser.add_argument("--output-dir", default="build/hls4ml_figures")
+    parser.add_argument("--build-dir", default="build/hls")
+    parser.add_argument("--top", default="anomaly_trigger")
     parser.add_argument("--n-compare", type=int, default=300000)
     parser.add_argument("--n-scatter", type=int, default=30000)
     return parser.parse_args()
 
 
-def read_design_points(path):
-    """Rows of synthesis.csv for the labelled design points, in table order."""
-    with open(path, encoding="utf-8") as handle:
-        rows = list(csv.DictReader(handle))
+def report_row(report_dir, point, description, top):
+    """Latency, interval and resources of one synthesized design point."""
+    if (report_dir / "anomaly_encoder_csynth.xml").exists():
+        encoder = csynth_summary(report_dir / "anomaly_encoder_csynth.xml")
+        latency, interval = encoder["latency_cycles"], encoder["interval_cycles"]
+    else:
+        latency = loop_iteration_latency(report_dir / "encode_events_csynth.xml")
+        interval = latency
+    row = {"point": point, "description": description, "encoder_latency_cycles": latency,
+           "encoder_latency_ns": 10.0 * latency, "encoder_interval_cycles": interval}
+    row.update(csynth_summary(report_dir / f"{top}_csynth.xml"))
+    return row
+
+
+def update_synthesis_table(build_dir, results_dir, top):
+    """Refresh synthesis.csv and the copied reports with every design point found under build_dir."""
+    table = results_dir / "synthesis.csv"
+    rows = {}
+    if table.exists():
+        with open(table, encoding="utf-8") as handle:
+            rows = {row["point"]: row for row in csv.DictReader(handle)}
+    (results_dir / "reports").mkdir(parents=True, exist_ok=True)
+    for point_dir in sorted(Path(build_dir).glob("*")):
+        report_dir = point_dir / f"{top}_prj" / "solution1" / "syn" / "report"
+        if not (report_dir / f"{top}_csynth.xml").exists():
+            continue
+        description = rows.get(point_dir.name, {}).get("description", point_dir.name)
+        rows[point_dir.name] = {**rows.get(point_dir.name, {}), **report_row(report_dir, point_dir.name, description, top)}
+        shutil.copy(report_dir / f"{top}_csynth.rpt", results_dir / "reports" / f"{point_dir.name}_csynth.rpt")
+    fields = list(next(iter(rows.values())).keys())
+    with open(table, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows.values())
+    return list(rows.values())
+
+
+def design_points(rows):
+    """Rows for the labelled design points, in table order."""
     return [row for row in rows if row["point"] in DESIGN_LABELS]
 
 
@@ -123,7 +161,8 @@ def main():
     args = parse_args()
     configure_tensorflow(42)
     data_dir, results_dir = Path(args.data_dir), Path(args.results_dir)
-    plot_design_points(read_design_points(results_dir / "synthesis.csv"), results_dir / "design_points.png")
+    rows = update_synthesis_table(args.build_dir, results_dir, args.top)
+    plot_design_points(design_points(rows), results_dir / "design_points.png")
 
     with open(args.ranges, encoding="utf-8") as handle:
         ranges = json.load(handle)

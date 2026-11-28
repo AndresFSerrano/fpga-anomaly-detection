@@ -14,9 +14,9 @@ from ad.models import build_autoencoder, build_vae, compile_model, configure_ten
 from ad.plots import plot_losses
 
 
-def parse_args():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", choices=["ae", "vae"], required=True)
+    parser.add_argument("model", choices=["ae", "vae"])
     parser.add_argument("--data-dir", default="data")
     parser.add_argument("--models-dir", default="models")
     parser.add_argument("--results-dir", default="results/stage1")
@@ -29,11 +29,12 @@ def parse_args():
     parser.add_argument("--beta", type=float, default=0.01)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--tag", default="")
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
-def main():
-    args = parse_args()
+def main(args=None):
+    if args is None:
+        args = parse_args()
     configure_tensorflow(args.seed)
     models_dir = Path(args.models_dir)
     results_dir = Path(args.results_dir)

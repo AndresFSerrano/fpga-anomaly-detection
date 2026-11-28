@@ -1,4 +1,4 @@
-"""Choose the VAE beta by the D_KL tail, with thresholds on held-out background (validation plus unused training events)."""
+"""Choose the VAE beta by the D_KL tail on held-out background, then retrain the chosen beta on the full training split."""
 import argparse
 import csv
 import json
@@ -11,6 +11,7 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 import numpy as np
 from tensorflow import keras
 
+import train
 from ad.data import BACKGROUND_FILE, SIGNALS, flat_inputs, load_features, load_scaler, packed_targets, split_indices
 from ad.metrics import auc, best_by_tail, kl_score, tpr_at_fpr
 from ad.models import build_vae, compile_model, configure_tensorflow
@@ -112,6 +113,11 @@ def main():
     print("chosen", summary, flush=True)
 
     plot_scan(rows, args.betas, results_dir / "beta_scan.png")
+
+    del x_fit, y_fit, x_val, y_val, x_select, signals
+    train.main(train.parse_args(["vae", "--beta", str(chosen[0]), "--tag", "_stage2", "--seed", str(args.seed),
+                                 "--data-dir", str(data_dir), "--models-dir", str(models_dir),
+                                 "--results-dir", str(results_dir)]))
 
 
 if __name__ == "__main__":
