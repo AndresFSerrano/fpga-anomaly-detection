@@ -1,0 +1,13 @@
+model,signal,auc_pct,tpr_at_fpr_1e-5_pct,tpr_at_fpr_1e-4_pct
+float,leptoquark,84.4,0.1042,0.2273
+float,Ato4l,88.71,7.8168,9.1569
+float,hChToTauNu,86.01,0.0822,0.3888
+float,hToTauTau,72.5,0.0884,0.3783
+qkeras_ptq12,leptoquark,74.36,0.1415,0.355
+qkeras_ptq12,Ato4l,75.6,7.8007,8.5387
+qkeras_ptq12,hChToTauNu,77.78,0.1209,0.4985
+qkeras_ptq12,hToTauTau,65.16,0.1562,0.536
+hls4ml,leptoquark,74.36,0.1415,0.355
+hls4ml,Ato4l,75.6,7.8007,8.5387
+hls4ml,hChToTauNu,77.78,0.1209,0.4986
+hls4ml,hToTauTau,65.16,0.1562,0.5362

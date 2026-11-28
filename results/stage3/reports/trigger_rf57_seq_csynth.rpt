@@ -1,0 +1,202 @@
+
+
+================================================================
+== Vitis HLS Report for 'anomaly_trigger'
+================================================================
+* Date:           Sat Nov 28 08:02:34 2026
+
+* Version:        2022.2 (Build 3670227 on Oct 13 2022)
+* Project:        anomaly_trigger_prj
+* Solution:       solution1 (Vivado IP Flow Target)
+* Product family: zynq
+* Target device:  xc7z020-clg400-1
+
+
+================================================================
+== Performance Estimates
+================================================================
++ Timing: 
+    * Summary: 
+    +--------+----------+----------+------------+
+    |  Clock |  Target  | Estimated| Uncertainty|
+    +--------+----------+----------+------------+
+    |ap_clk  |  10.00 ns|  8.492 ns|     2.70 ns|
+    +--------+----------+----------+------------+
+
++ Latency: 
+    * Summary: 
+    +---------+---------+----------+----------+-----+-----+----------+
+    |  Latency (cycles) |  Latency (absolute) |  Interval | Pipeline |
+    |   min   |   max   |    min   |    max   | min | max |   Type   |
+    +---------+---------+----------+----------+-----+-----+----------+
+    |      352|      355|  3.520 us|  3.550 us|  348|  351|  dataflow|
+    +---------+---------+----------+----------+-----+-----+----------+
+
+    + Detail: 
+        * Instance: 
+        +--------------------+-----------------+---------+---------+-----------+-----------+-----+-----+---------+
+        |                    |                 |  Latency (cycles) |   Latency (absolute)  |  Interval | Pipeline|
+        |      Instance      |      Module     |   min   |   max   |    min    |    max    | min | max |   Type  |
+        +--------------------+-----------------+---------+---------+-----------+-----------+-----+-----+---------+
+        |read_event_U0       |read_event       |       14|       14|   0.140 us|   0.140 us|   14|   14|       no|
+        |entry_proc_U0       |entry_proc       |        0|        0|       0 ns|       0 ns|    0|    0|       no|
+        |anomaly_encoder_U0  |anomaly_encoder  |      347|      350|   3.470 us|   3.500 us|  347|  350|       no|
+        |write_event_U0      |write_event      |        4|        4|  40.000 ns|  40.000 ns|    4|    4|       no|
+        +--------------------+-----------------+---------+---------+-----------+-----------+-----+-----+---------+
+
+        * Loop: 
+        N/A
+
+
+
+================================================================
+== Utilization Estimates
+================================================================
+* Summary: 
++-----------------+---------+-----+--------+-------+-----+
+|       Name      | BRAM_18K| DSP |   FF   |  LUT  | URAM|
++-----------------+---------+-----+--------+-------+-----+
+|DSP              |        -|    -|       -|      -|    -|
+|Expression       |        -|    -|       0|     28|    -|
+|FIFO             |        -|    -|     891|    612|    -|
+|Instance         |       16|   58|   33520|  41947|    -|
+|Memory           |        -|    -|       -|      -|    -|
+|Multiplexer      |        -|    -|       -|     54|    -|
+|Register         |        -|    -|       6|      -|    -|
++-----------------+---------+-----+--------+-------+-----+
+|Total            |       16|   58|   34417|  42641|    0|
++-----------------+---------+-----+--------+-------+-----+
+|Available        |      280|  220|  106400|  53200|    0|
++-----------------+---------+-----+--------+-------+-----+
+|Utilization (%)  |        5|   26|      32|     80|    0|
++-----------------+---------+-----+--------+-------+-----+
+
++ Detail: 
+    * Instance: 
+    +--------------------+-----------------+---------+----+-------+-------+-----+
+    |      Instance      |      Module     | BRAM_18K| DSP|   FF  |  LUT  | URAM|
+    +--------------------+-----------------+---------+----+-------+-------+-----+
+    |anomaly_encoder_U0  |anomaly_encoder  |       16|  52|  31259|  41272|    0|
+    |control_s_axi_U     |control_s_axi    |        0|   0|    106|    168|    0|
+    |entry_proc_U0       |entry_proc       |        0|   0|      2|     29|    0|
+    |read_event_U0       |read_event       |        0|   0|   1824|     94|    0|
+    |write_event_U0      |write_event      |        0|   6|    329|    384|    0|
+    +--------------------+-----------------+---------+----+-------+-------+-----+
+    |Total               |                 |       16|  58|  33520|  41947|    0|
+    +--------------------+-----------------+---------+----+-------+-------+-----+
+
+    * DSP: 
+    N/A
+
+    * Memory: 
+    N/A
+
+    * FIFO: 
+    +----------------+---------+----+----+-----+------+-----+---------+
+    |      Name      | BRAM_18K| FF | LUT| URAM| Depth| Bits| Size:D*B|
+    +----------------+---------+----+----+-----+------+-----+---------+
+    |batch_size_c_U  |        0|  99|   0|    -|     4|   32|      128|
+    |log_var_V_1_U   |        0|  99|   0|    -|     2|   16|       32|
+    |log_var_V_2_U   |        0|  99|   0|    -|     2|   16|       32|
+    |log_var_V_U     |        0|  99|   0|    -|     2|   16|       32|
+    |mu_V_1_U        |        0|  99|   0|    -|     2|   16|       32|
+    |mu_V_2_U        |        0|  99|   0|    -|     2|   16|       32|
+    |mu_V_U          |        0|  99|   0|    -|     2|   16|       32|
+    |threshold_c_U   |        0|  99|   0|    -|     4|   32|      128|
+    |x_V_U           |        0|  99|   0|    -|     2|  912|     1824|
+    +----------------+---------+----+----+-----+------+-----+---------+
+    |Total           |        0| 891|   0|    0|    22| 1072|     2272|
+    +----------------+---------+----+----+-----+------+-----+---------+
+
+    * Expression: 
+    +-----------------------------------+----------+----+---+----+------------+------------+
+    |           Variable Name           | Operation| DSP| FF| LUT| Bitwidth P0| Bitwidth P1|
+    +-----------------------------------+----------+----+---+----+------------+------------+
+    |anomaly_encoder_U0_ap_continue     |       and|   0|  0|   2|           1|           1|
+    |ap_channel_done_log_var_V          |       and|   0|  0|   2|           1|           1|
+    |ap_channel_done_log_var_V_1        |       and|   0|  0|   2|           1|           1|
+    |ap_channel_done_log_var_V_2        |       and|   0|  0|   2|           1|           1|
+    |ap_channel_done_mu_V               |       and|   0|  0|   2|           1|           1|
+    |ap_channel_done_mu_V_1             |       and|   0|  0|   2|           1|           1|
+    |ap_channel_done_mu_V_2             |       and|   0|  0|   2|           1|           1|
+    |write_event_U0_ap_start            |       and|   0|  0|   2|           1|           1|
+    |ap_sync_channel_write_log_var_V    |        or|   0|  0|   2|           1|           1|
+    |ap_sync_channel_write_log_var_V_1  |        or|   0|  0|   2|           1|           1|
+    |ap_sync_channel_write_log_var_V_2  |        or|   0|  0|   2|           1|           1|
+    |ap_sync_channel_write_mu_V         |        or|   0|  0|   2|           1|           1|
+    |ap_sync_channel_write_mu_V_1       |        or|   0|  0|   2|           1|           1|
+    |ap_sync_channel_write_mu_V_2       |        or|   0|  0|   2|           1|           1|
+    +-----------------------------------+----------+----+---+----+------------+------------+
+    |Total                              |          |   0|  0|  28|          14|          14|
+    +-----------------------------------+----------+----+---+----+------------+------------+
+
+    * Multiplexer: 
+    +---------------------------------------+----+-----------+-----+-----------+
+    |                  Name                 | LUT| Input Size| Bits| Total Bits|
+    +---------------------------------------+----+-----------+-----+-----------+
+    |ap_sync_reg_channel_write_log_var_V    |   9|          2|    1|          2|
+    |ap_sync_reg_channel_write_log_var_V_1  |   9|          2|    1|          2|
+    |ap_sync_reg_channel_write_log_var_V_2  |   9|          2|    1|          2|
+    |ap_sync_reg_channel_write_mu_V         |   9|          2|    1|          2|
+    |ap_sync_reg_channel_write_mu_V_1       |   9|          2|    1|          2|
+    |ap_sync_reg_channel_write_mu_V_2       |   9|          2|    1|          2|
+    +---------------------------------------+----+-----------+-----+-----------+
+    |Total                                  |  54|         12|    6|         12|
+    +---------------------------------------+----+-----------+-----+-----------+
+
+    * Register: 
+    +---------------------------------------+---+----+-----+-----------+
+    |                  Name                 | FF| LUT| Bits| Const Bits|
+    +---------------------------------------+---+----+-----+-----------+
+    |ap_sync_reg_channel_write_log_var_V    |  1|   0|    1|          0|
+    |ap_sync_reg_channel_write_log_var_V_1  |  1|   0|    1|          0|
+    |ap_sync_reg_channel_write_log_var_V_2  |  1|   0|    1|          0|
+    |ap_sync_reg_channel_write_mu_V         |  1|   0|    1|          0|
+    |ap_sync_reg_channel_write_mu_V_1       |  1|   0|    1|          0|
+    |ap_sync_reg_channel_write_mu_V_2       |  1|   0|    1|          0|
+    +---------------------------------------+---+----+-----+-----------+
+    |Total                                  |  6|   0|    6|          0|
+    +---------------------------------------+---+----+-----+-----------+
+
+
+
+================================================================
+== Interface
+================================================================
+* Summary: 
++-----------------------+-----+-----+--------------+-----------------+--------------+
+|       RTL Ports       | Dir | Bits|   Protocol   |  Source Object  |    C Type    |
++-----------------------+-----+-----+--------------+-----------------+--------------+
+|s_axi_control_AWVALID  |   in|    1|         s_axi|          control|        scalar|
+|s_axi_control_AWREADY  |  out|    1|         s_axi|          control|        scalar|
+|s_axi_control_AWADDR   |   in|    5|         s_axi|          control|        scalar|
+|s_axi_control_WVALID   |   in|    1|         s_axi|          control|        scalar|
+|s_axi_control_WREADY   |  out|    1|         s_axi|          control|        scalar|
+|s_axi_control_WDATA    |   in|   32|         s_axi|          control|        scalar|
+|s_axi_control_WSTRB    |   in|    4|         s_axi|          control|        scalar|
+|s_axi_control_ARVALID  |   in|    1|         s_axi|          control|        scalar|
+|s_axi_control_ARREADY  |  out|    1|         s_axi|          control|        scalar|
+|s_axi_control_ARADDR   |   in|    5|         s_axi|          control|        scalar|
+|s_axi_control_RVALID   |  out|    1|         s_axi|          control|        scalar|
+|s_axi_control_RREADY   |   in|    1|         s_axi|          control|        scalar|
+|s_axi_control_RDATA    |  out|   32|         s_axi|          control|        scalar|
+|s_axi_control_RRESP    |  out|    2|         s_axi|          control|        scalar|
+|s_axi_control_BVALID   |  out|    1|         s_axi|          control|        scalar|
+|s_axi_control_BREADY   |   in|    1|         s_axi|          control|        scalar|
+|s_axi_control_BRESP    |  out|    2|         s_axi|          control|        scalar|
+|ap_clk                 |   in|    1|  ap_ctrl_none|  anomaly_trigger|  return value|
+|ap_rst_n               |   in|    1|  ap_ctrl_none|  anomaly_trigger|  return value|
+|in_r_TDATA             |   in|   64|          axis|    in_r_V_data_V|       pointer|
+|in_r_TKEEP             |   in|    8|          axis|    in_r_V_keep_V|       pointer|
+|in_r_TSTRB             |   in|    8|          axis|    in_r_V_strb_V|       pointer|
+|in_r_TLAST             |   in|    1|          axis|    in_r_V_last_V|       pointer|
+|in_r_TVALID            |   in|    1|          axis|    in_r_V_last_V|       pointer|
+|in_r_TREADY            |  out|    1|          axis|    in_r_V_last_V|       pointer|
+|out_r_TDATA            |  out|   64|          axis|   out_r_V_data_V|       pointer|
+|out_r_TKEEP            |  out|    8|          axis|   out_r_V_keep_V|       pointer|
+|out_r_TSTRB            |  out|    8|          axis|   out_r_V_strb_V|       pointer|
+|out_r_TLAST            |  out|    1|          axis|   out_r_V_last_V|       pointer|
+|out_r_TVALID           |  out|    1|          axis|   out_r_V_last_V|       pointer|
+|out_r_TREADY           |   in|    1|          axis|   out_r_V_last_V|       pointer|
++-----------------------+-----+-----+--------------+-----------------+--------------+
+
