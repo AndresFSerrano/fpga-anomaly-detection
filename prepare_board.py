@@ -43,7 +43,7 @@ DESIGNS = {
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--design", choices=list(DESIGNS), default="teacher")
+    parser.add_argument("design", nargs="?", choices=list(DESIGNS), default="teacher")
     parser.add_argument("--student", default=None)
     parser.add_argument("--choice", default="results/stage5/choice.json")
     parser.add_argument("--data-dir", default="data")
