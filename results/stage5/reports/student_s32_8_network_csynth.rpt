@@ -1,0 +1,256 @@
+
+
+================================================================
+== Vitis HLS Report for 'anomaly_student'
+================================================================
+* Date:           Sun Dec  6 00:08:14 2026
+
+* Version:        2022.2 (Build 3670227 on Oct 13 2022)
+* Project:        anomaly_student_prj
+* Solution:       solution1 (Vivado IP Flow Target)
+* Product family: zynq
+* Target device:  xc7z020-clg400-1
+
+
+================================================================
+== Performance Estimates
+================================================================
++ Timing: 
+    * Summary: 
+    +--------+----------+----------+------------+
+    |  Clock |  Target  | Estimated| Uncertainty|
+    +--------+----------+----------+------------+
+    |ap_clk  |  10.00 ns|  7.274 ns|     2.70 ns|
+    +--------+----------+----------+------------+
+
++ Latency: 
+    * Summary: 
+    +---------+---------+----------+----------+-----+-----+---------+
+    |  Latency (cycles) |  Latency (absolute) |  Interval | Pipeline|
+    |   min   |   max   |    min   |    max   | min | max |   Type  |
+    +---------+---------+----------+----------+-----+-----+---------+
+    |       22|       22|  0.220 us|  0.220 us|    1|    1|      yes|
+    +---------+---------+----------+----------+-----+-----+---------+
+
+    + Detail: 
+        * Instance: 
+        +------------------------------------------------------------------------------------+-------------------------------------------------------------------+---------+---------+-----------+-----------+-----+-----+---------+
+        |                                                                                    |                                                                   |  Latency (cycles) |   Latency (absolute)  |  Interval | Pipeline|
+        |                                      Instance                                      |                               Module                              |   min   |   max   |    min    |    max    | min | max |   Type  |
+        +------------------------------------------------------------------------------------+-------------------------------------------------------------------+---------+---------+-----------+-----------+-----+-----+---------+
+        |grp_dense_latency_ap_fixed_16_10_5_0_0_ap_fixed_29_17_5_3_0_config2_s_fu_51         |dense_latency_ap_fixed_16_10_5_0_0_ap_fixed_29_17_5_3_0_config2_s  |        6|        6|  60.000 ns|  60.000 ns|    1|    1|      yes|
+        |call_ret_relu_ap_fixed_29_17_5_3_0_ap_ufixed_10_4_4_0_0_relu_config4_s_fu_57        |relu_ap_fixed_29_17_5_3_0_ap_ufixed_10_4_4_0_0_relu_config4_s      |        0|        0|       0 ns|       0 ns|    1|    1|      yes|
+        |grp_dense_latency_ap_ufixed_10_4_4_0_0_ap_fixed_24_12_5_3_0_config5_s_fu_93         |dense_latency_ap_ufixed_10_4_4_0_0_ap_fixed_24_12_5_3_0_config5_s  |        5|        5|  50.000 ns|  50.000 ns|    1|    1|      yes|
+        |call_ret3_relu_ap_fixed_24_12_5_3_0_ap_ufixed_10_4_4_0_0_relu_config7_s_fu_129      |relu_ap_fixed_24_12_5_3_0_ap_ufixed_10_4_4_0_0_relu_config7_s      |        0|        0|       0 ns|       0 ns|    1|    1|      yes|
+        |grp_dense_latency_ap_ufixed_10_4_4_0_0_ap_fixed_22_10_5_3_0_config8_s_fu_141        |dense_latency_ap_ufixed_10_4_4_0_0_ap_fixed_22_10_5_3_0_config8_s  |        3|        3|  30.000 ns|  30.000 ns|    1|    1|      yes|
+        |call_ret4_linear_ap_fixed_22_10_5_3_0_ap_fixed_16_3_4_0_0_linear_config10_s_fu_153  |linear_ap_fixed_22_10_5_3_0_ap_fixed_16_3_4_0_0_linear_config10_s  |        0|        0|       0 ns|       0 ns|    1|    1|      yes|
+        +------------------------------------------------------------------------------------+-------------------------------------------------------------------+---------+---------+-----------+-----------+-----+-----+---------+
+
+        * Loop: 
+        N/A
+
+
+
+================================================================
+== Utilization Estimates
+================================================================
+* Summary: 
++-----------------+---------+-----+--------+-------+-----+
+|       Name      | BRAM_18K| DSP |   FF   |  LUT  | URAM|
++-----------------+---------+-----+--------+-------+-----+
+|DSP              |        -|    -|       -|      -|    -|
+|Expression       |        -|    -|       0|      4|    -|
+|FIFO             |        -|    -|       -|      -|    -|
+|Instance         |        -|  228|   62559|  84423|    -|
+|Memory           |        -|    -|       -|      -|    -|
+|Multiplexer      |        -|    -|       -|     36|    -|
+|Register         |        -|    -|    2477|      -|    -|
++-----------------+---------+-----+--------+-------+-----+
+|Total            |        0|  228|   65036|  84463|    0|
++-----------------+---------+-----+--------+-------+-----+
+|Available        |      280|  220|  106400|  53200|    0|
++-----------------+---------+-----+--------+-------+-----+
+|Utilization (%)  |        0|  103|      61|    158|    0|
++-----------------+---------+-----+--------+-------+-----+
+
++ Detail: 
+    * Instance: 
+    +------------------------------------------------------------------------------------+-------------------------------------------------------------------+---------+-----+-------+-------+-----+
+    |                                      Instance                                      |                               Module                              | BRAM_18K| DSP |   FF  |  LUT  | URAM|
+    +------------------------------------------------------------------------------------+-------------------------------------------------------------------+---------+-----+-------+-------+-----+
+    |grp_dense_latency_ap_fixed_16_10_5_0_0_ap_fixed_29_17_5_3_0_config2_s_fu_51         |dense_latency_ap_fixed_16_10_5_0_0_ap_fixed_29_17_5_3_0_config2_s  |        0|  228|  51699|  64835|    0|
+    |grp_dense_latency_ap_ufixed_10_4_4_0_0_ap_fixed_22_10_5_3_0_config8_s_fu_141        |dense_latency_ap_ufixed_10_4_4_0_0_ap_fixed_22_10_5_3_0_config8_s  |        0|    0|    441|    552|    0|
+    |grp_dense_latency_ap_ufixed_10_4_4_0_0_ap_fixed_24_12_5_3_0_config5_s_fu_93         |dense_latency_ap_ufixed_10_4_4_0_0_ap_fixed_24_12_5_3_0_config5_s  |        0|    0|  10419|  15361|    0|
+    |call_ret4_linear_ap_fixed_22_10_5_3_0_ap_fixed_16_3_4_0_0_linear_config10_s_fu_153  |linear_ap_fixed_22_10_5_3_0_ap_fixed_16_3_4_0_0_linear_config10_s  |        0|    0|      0|     67|    0|
+    |call_ret3_relu_ap_fixed_24_12_5_3_0_ap_ufixed_10_4_4_0_0_relu_config7_s_fu_129      |relu_ap_fixed_24_12_5_3_0_ap_ufixed_10_4_4_0_0_relu_config7_s      |        0|    0|      0|    696|    0|
+    |call_ret_relu_ap_fixed_29_17_5_3_0_ap_ufixed_10_4_4_0_0_relu_config4_s_fu_57        |relu_ap_fixed_29_17_5_3_0_ap_ufixed_10_4_4_0_0_relu_config4_s      |        0|    0|      0|   2912|    0|
+    +------------------------------------------------------------------------------------+-------------------------------------------------------------------+---------+-----+-------+-------+-----+
+    |Total                                                                               |                                                                   |        0|  228|  62559|  84423|    0|
+    +------------------------------------------------------------------------------------+-------------------------------------------------------------------+---------+-----+-------+-------+-----+
+
+    * DSP: 
+    N/A
+
+    * Memory: 
+    N/A
+
+    * FIFO: 
+    N/A
+
+    * Expression: 
+    +---------------------------+----------+----+---+----+------------+------------+
+    |       Variable Name       | Operation| DSP| FF| LUT| Bitwidth P0| Bitwidth P1|
+    +---------------------------+----------+----+---+----+------------+------------+
+    |ap_block_pp0_stage0_01001  |       and|   0|  0|   2|           1|           1|
+    |ap_enable_pp0              |       xor|   0|  0|   2|           1|           2|
+    +---------------------------+----------+----+---+----+------------+------------+
+    |Total                      |          |   0|  0|   4|           2|           3|
+    +---------------------------+----------+----+---+----+------------+------------+
+
+    * Multiplexer: 
+    +----------------------+----+-----------+-----+-----------+
+    |         Name         | LUT| Input Size| Bits| Total Bits|
+    +----------------------+----+-----------+-----+-----------+
+    |inputs_ap_vld_in_sig  |   9|          2|    1|          2|
+    |inputs_ap_vld_preg    |   9|          2|    1|          2|
+    |inputs_blk_n          |   9|          2|    1|          2|
+    |inputs_in_sig         |   9|          2|  912|       1824|
+    +----------------------+----+-----------+-----+-----------+
+    |Total                 |  36|          8|  915|       1830|
+    +----------------------+----+-----------+-----+-----------+
+
+    * Register: 
+    +--------------------------+-----+----+-----+-----------+
+    |           Name           |  FF | LUT| Bits| Const Bits|
+    +--------------------------+-----+----+-----+-----------+
+    |ap_CS_fsm                 |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter1   |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter10  |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter11  |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter12  |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter13  |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter14  |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter15  |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter16  |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter17  |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter18  |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter19  |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter2   |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter20  |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter21  |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter22  |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter3   |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter4   |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter5   |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter6   |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter7   |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter8   |    1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter9   |    1|   0|    1|          0|
+    |inputs_ap_vld_preg        |    1|   0|    1|          0|
+    |inputs_preg               |  912|   0|  912|          0|
+    |layer2_out_V_10_reg_534   |   29|   0|   29|          0|
+    |layer2_out_V_11_reg_539   |   29|   0|   29|          0|
+    |layer2_out_V_12_reg_544   |   29|   0|   29|          0|
+    |layer2_out_V_13_reg_549   |   29|   0|   29|          0|
+    |layer2_out_V_14_reg_554   |   29|   0|   29|          0|
+    |layer2_out_V_15_reg_559   |   29|   0|   29|          0|
+    |layer2_out_V_16_reg_564   |   29|   0|   29|          0|
+    |layer2_out_V_17_reg_569   |   29|   0|   29|          0|
+    |layer2_out_V_18_reg_574   |   29|   0|   29|          0|
+    |layer2_out_V_19_reg_579   |   29|   0|   29|          0|
+    |layer2_out_V_1_reg_489    |   29|   0|   29|          0|
+    |layer2_out_V_20_reg_584   |   29|   0|   29|          0|
+    |layer2_out_V_21_reg_589   |   29|   0|   29|          0|
+    |layer2_out_V_22_reg_594   |   29|   0|   29|          0|
+    |layer2_out_V_23_reg_599   |   29|   0|   29|          0|
+    |layer2_out_V_24_reg_604   |   29|   0|   29|          0|
+    |layer2_out_V_25_reg_609   |   29|   0|   29|          0|
+    |layer2_out_V_26_reg_614   |   29|   0|   29|          0|
+    |layer2_out_V_27_reg_619   |   29|   0|   29|          0|
+    |layer2_out_V_28_reg_624   |   29|   0|   29|          0|
+    |layer2_out_V_29_reg_629   |   29|   0|   29|          0|
+    |layer2_out_V_2_reg_494    |   29|   0|   29|          0|
+    |layer2_out_V_30_reg_634   |   29|   0|   29|          0|
+    |layer2_out_V_31_reg_639   |   29|   0|   29|          0|
+    |layer2_out_V_3_reg_499    |   29|   0|   29|          0|
+    |layer2_out_V_4_reg_504    |   29|   0|   29|          0|
+    |layer2_out_V_5_reg_509    |   29|   0|   29|          0|
+    |layer2_out_V_6_reg_514    |   29|   0|   29|          0|
+    |layer2_out_V_7_reg_519    |   29|   0|   29|          0|
+    |layer2_out_V_8_reg_524    |   29|   0|   29|          0|
+    |layer2_out_V_9_reg_529    |   29|   0|   29|          0|
+    |layer2_out_V_reg_484      |   29|   0|   29|          0|
+    |layer4_out_V_10_reg_694   |   10|   0|   10|          0|
+    |layer4_out_V_11_reg_699   |   10|   0|   10|          0|
+    |layer4_out_V_12_reg_704   |   10|   0|   10|          0|
+    |layer4_out_V_13_reg_709   |   10|   0|   10|          0|
+    |layer4_out_V_14_reg_714   |   10|   0|   10|          0|
+    |layer4_out_V_15_reg_719   |   10|   0|   10|          0|
+    |layer4_out_V_16_reg_724   |   10|   0|   10|          0|
+    |layer4_out_V_17_reg_729   |   10|   0|   10|          0|
+    |layer4_out_V_18_reg_734   |   10|   0|   10|          0|
+    |layer4_out_V_19_reg_739   |   10|   0|   10|          0|
+    |layer4_out_V_1_reg_649    |   10|   0|   10|          0|
+    |layer4_out_V_20_reg_744   |   10|   0|   10|          0|
+    |layer4_out_V_21_reg_749   |   10|   0|   10|          0|
+    |layer4_out_V_22_reg_754   |   10|   0|   10|          0|
+    |layer4_out_V_23_reg_759   |   10|   0|   10|          0|
+    |layer4_out_V_24_reg_764   |   10|   0|   10|          0|
+    |layer4_out_V_25_reg_769   |   10|   0|   10|          0|
+    |layer4_out_V_26_reg_774   |   10|   0|   10|          0|
+    |layer4_out_V_27_reg_779   |   10|   0|   10|          0|
+    |layer4_out_V_28_reg_784   |   10|   0|   10|          0|
+    |layer4_out_V_29_reg_789   |   10|   0|   10|          0|
+    |layer4_out_V_2_reg_654    |   10|   0|   10|          0|
+    |layer4_out_V_30_reg_794   |   10|   0|   10|          0|
+    |layer4_out_V_31_reg_799   |   10|   0|   10|          0|
+    |layer4_out_V_3_reg_659    |   10|   0|   10|          0|
+    |layer4_out_V_4_reg_664    |   10|   0|   10|          0|
+    |layer4_out_V_5_reg_669    |   10|   0|   10|          0|
+    |layer4_out_V_6_reg_674    |   10|   0|   10|          0|
+    |layer4_out_V_7_reg_679    |   10|   0|   10|          0|
+    |layer4_out_V_8_reg_684    |   10|   0|   10|          0|
+    |layer4_out_V_9_reg_689    |   10|   0|   10|          0|
+    |layer4_out_V_reg_644      |   10|   0|   10|          0|
+    |layer5_out_V_1_reg_809    |   24|   0|   24|          0|
+    |layer5_out_V_2_reg_814    |   24|   0|   24|          0|
+    |layer5_out_V_3_reg_819    |   24|   0|   24|          0|
+    |layer5_out_V_4_reg_824    |   24|   0|   24|          0|
+    |layer5_out_V_5_reg_829    |   24|   0|   24|          0|
+    |layer5_out_V_6_reg_834    |   24|   0|   24|          0|
+    |layer5_out_V_7_reg_839    |   24|   0|   24|          0|
+    |layer5_out_V_reg_804      |   24|   0|   24|          0|
+    |layer7_out_V_1_reg_849    |   10|   0|   10|          0|
+    |layer7_out_V_2_reg_854    |   10|   0|   10|          0|
+    |layer7_out_V_3_reg_859    |   10|   0|   10|          0|
+    |layer7_out_V_4_reg_864    |   10|   0|   10|          0|
+    |layer7_out_V_5_reg_869    |   10|   0|   10|          0|
+    |layer7_out_V_6_reg_874    |   10|   0|   10|          0|
+    |layer7_out_V_7_reg_879    |   10|   0|   10|          0|
+    |layer7_out_V_reg_844      |   10|   0|   10|          0|
+    |layer8_out_V_reg_884      |   21|   0|   21|          0|
+    +--------------------------+-----+----+-----+-----------+
+    |Total                     | 2477|   0| 2477|          0|
+    +--------------------------+-----+----+-----+-----------+
+
+
+
+================================================================
+== Interface
+================================================================
+* Summary: 
++--------------------+-----+-----+------------+-----------------+--------------+
+|      RTL Ports     | Dir | Bits|  Protocol  |  Source Object  |    C Type    |
++--------------------+-----+-----+------------+-----------------+--------------+
+|ap_clk              |   in|    1|  ap_ctrl_hs|  anomaly_student|  return value|
+|ap_rst              |   in|    1|  ap_ctrl_hs|  anomaly_student|  return value|
+|ap_start            |   in|    1|  ap_ctrl_hs|  anomaly_student|  return value|
+|ap_done             |  out|    1|  ap_ctrl_hs|  anomaly_student|  return value|
+|ap_idle             |  out|    1|  ap_ctrl_hs|  anomaly_student|  return value|
+|ap_ready            |  out|    1|  ap_ctrl_hs|  anomaly_student|  return value|
+|inputs_ap_vld       |   in|    1|      ap_vld|           inputs|       pointer|
+|inputs              |   in|  912|      ap_vld|           inputs|       pointer|
+|layer10_out         |  out|   16|      ap_vld|      layer10_out|       pointer|
+|layer10_out_ap_vld  |  out|    1|      ap_vld|      layer10_out|       pointer|
++--------------------+-----+-----+------------+-----------------+--------------+
+

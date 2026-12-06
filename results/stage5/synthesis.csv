@@ -1,0 +1,5 @@
+student,architecture,fits,chosen,latency_cycles,latency_ns,interval_cycles,estimated_clock_ns,timing_met,BRAM_18K,BRAM_18K_pct,DSP,DSP_pct,FF,FF_pct,LUT,LUT_pct
+s8,57-8-1 w8 a10,True,False,9,90.0,1,7.274,True,0,0.0,38,17.3,13606,12.8,14411,27.1
+s16,57-16-1 w8 a10,True,True,10,100.0,1,7.274,True,0,0.0,63,28.6,20593,19.4,24190,45.5
+s32,57-32-1 w8 a10,True,False,14,140.0,1,7.274,True,0,0.0,113,51.4,31190,29.3,39214,73.7
+s32_8,57-32-8-1 w8 a10,False,False,22,220.0,1,7.274,True,0,0.0,228,103.6,65036,61.1,84463,158.8

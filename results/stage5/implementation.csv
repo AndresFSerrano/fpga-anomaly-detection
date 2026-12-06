@@ -1,0 +1,2 @@
+point,reuse,multiplier_latency,fclk0_mhz,strategy,wns_ns,tns_ns,whs_ns,timing_met,lut,lut_pct,ff,ff_pct,dsp,dsp_pct,bram_tiles,bram_pct,ip_lut,ip_ff,encoder_interval_cycles,us_per_event,hls_ip_lut,hls_ip_ff,hls_ip_dsp,hls_ip_bram18k,hls_clock_ns,student,architecture,network_latency_cycles,network_interval_cycles,ip_event_latency_cycles,ip_first_event_cycles
+student_100_probe,1,hls default,100.0,default,0.143,0.000000,0.010,True,16608,31.22,15624,14.68,57,25.91,3,2.14,13897,11839,15,0.15,27584,20010,63,0,7.274,s16,57-16-1 w8 a10,10,1,27,80

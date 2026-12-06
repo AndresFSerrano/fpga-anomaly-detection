@@ -1,0 +1,17 @@
+student,signal,tpr_at_fpr_1e-5_pct,tpr_at_fpr_1e-4_pct
+s8,leptoquark,0.1286,0.3817
+s8,Ato4l,8.0294,9.8358
+s8,hChToTauNu,0.0897,0.3366
+s8,hToTauTau,0.1047,0.3489
+s16,leptoquark,0.138,0.5855
+s16,Ato4l,7.5756,11.451
+s16,hChToTauNu,0.1399,0.6603
+s16,hToTauTau,0.1476,0.5232
+s32,leptoquark,0.111,0.5676
+s32,Ato4l,5.8372,10.3843
+s32,hChToTauNu,0.0906,0.6004
+s32,hToTauTau,0.1089,0.589
+s32_8,leptoquark,0.1363,0.1548
+s32_8,Ato4l,7.3737,7.7757
+s32_8,hChToTauNu,0.1083,0.1272
+s32_8,hToTauTau,0.1182,0.1342

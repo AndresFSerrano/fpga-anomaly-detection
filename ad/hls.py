@@ -29,6 +29,12 @@ def quantize_fixed(x, bits, integer):
     return np.clip(np.round(np.asarray(x, dtype=np.float64) * scale), -limit, limit - 1) / scale
 
 
+def quantize_relu(x, bits, integer):
+    """ReLU rounded half to even onto the ap_ufixed<bits, integer> grid with saturation, as QKeras quantized_relu."""
+    scale = 2.0 ** (bits - integer)
+    return np.clip(np.round(np.asarray(x, dtype=np.float64) * scale), 0, 2.0 ** bits - 1) / scale
+
+
 def fixed(bits, integer, exact_cast=False):
     """hls4ml precision string; exact_cast adds convergent rounding and saturation as QKeras does."""
     return f"fixed<{bits},{integer},RND_CONV,SAT>" if exact_cast else f"fixed<{bits},{integer}>"
@@ -65,6 +71,8 @@ def quantizer_grid(quantizer):
 def apply_layer(layer, values):
     """Float64 evaluation of one encoder layer with the QKeras fixed-point semantics."""
     kind = type(layer).__name__
+    if kind == "QActivation" and type(layer.quantizer).__name__ == "quantized_relu":
+        return quantize_relu(values, int(layer.quantizer.bits), int(layer.quantizer.integer))
     if kind == "QActivation":
         return quantize_fixed(values, *quantizer_grid(layer.quantizer))
     if kind == "BatchNormalization":

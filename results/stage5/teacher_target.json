@@ -1,0 +1,31 @@
+{
+  "teacher": "hls4ml emulation of the 12-bit PTQ encoder (the circuit), D_KL polynomial score",
+  "model": "models/vae_encoder_ptq12.h5",
+  "dir": "build/hls4ml_encoder",
+  "library": "anomaly_encoder-b7f058cf.so",
+  "target": "(log2(score) + 26) / 8, scores below 2^-26 at 0",
+  "val_events": 400000,
+  "val_identical_to_float64_reference": 0.999995,
+  "val_max_relative_difference": 0.268464243845252,
+  "background_log2_quantiles": {
+    "0.0": -27.093,
+    "0.5": -20.355,
+    "0.9": -18.752,
+    "0.99": -17.744,
+    "0.999": -14.154,
+    "0.9999": -13.712,
+    "0.99999": -12.701,
+    "1.0": -8.328
+  },
+  "floor_quantile": 0.9,
+  "boost_quantile": 0.99,
+  "boost": 10.0,
+  "floor_target": 0.9061780749518372,
+  "boost_cut_target": 1.0320079297929967,
+  "seeds": [
+    42,
+    1,
+    2
+  ],
+  "seed_choice": "highest validation correlation above the 0.999 target quantile"
+}

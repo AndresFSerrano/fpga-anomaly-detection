@@ -1,0 +1,38 @@
+{
+  "chosen": "s16",
+  "architecture": "57-16-1 w8 a10",
+  "max_pct": 80.0,
+  "candidates": [
+    "s8",
+    "s16",
+    "s32"
+  ],
+  "rule": "highest mean TPR ratio to the teacher at FPR 1e-5 among the networks under max_pct",
+  "mean_ratio_to_teacher": {
+    "s8": 0.8376,
+    "s16": 1.0121,
+    "s32": 0.7448,
+    "s32_8": 0.8903
+  },
+  "trigger_ip": {
+    "latency_cycles": null,
+    "latency_ns": null,
+    "interval_cycles": null,
+    "estimated_clock_ns": 7.274,
+    "timing_met": true,
+    "BRAM_18K": 0,
+    "BRAM_18K_pct": 0.0,
+    "DSP": 63,
+    "DSP_pct": 28.6,
+    "FF": 20010,
+    "FF_pct": 18.8,
+    "LUT": 27584,
+    "LUT_pct": 51.8,
+    "event_interval_cycles": 15,
+    "event_iteration_latency_cycles": 27,
+    "cosim_events": 128,
+    "cosim_status": "Pass",
+    "cosim_latency_cycles": 1985,
+    "first_event_cycles": 80
+  }
+}

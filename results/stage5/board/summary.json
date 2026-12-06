@@ -1,0 +1,281 @@
+{
+  "system": {
+    "uname": "Linux PYNQ1 5.15.19-xilinx-v2022.1 #1 SMP PREEMPT Mon Apr 11 17:52:14 UTC 2022 armv7l armv7l",
+    "python": "3.10.4",
+    "numpy": "1.21.5",
+    "cpu": "model name\t: ARMv7 Processor rev 0 (v7l)",
+    "cpu_khz": "",
+    "start": "2026-12-06 05:08:15"
+  },
+  "payload": {
+    "n_events": 16384,
+    "threshold": {
+      "fpr": "1e-5",
+      "score": 1.773193679201654,
+      "register_code": 1903952215
+    },
+    "created": "2026-12-06 00:39:01"
+  },
+  "dry_run": false,
+  "bench": "static binary from the Vitis arm-linux-gnueabihf-g++ 11.2, -O3 -mcpu=cortex-a9 -mfpu=neon",
+  "overlay": {
+    "pynq": "3.0.1",
+    "fclk0_mhz_after_load": 100.0,
+    "fclk0_mhz": 100.0,
+    "dma": "axi_dma_0@0x40400000",
+    "trigger": "trigger@0x43c00000",
+    "probe": "probe@0x43c10000",
+    "afi0_before": [
+      "0x0",
+      "0xf00"
+    ],
+    "afi0_after": [
+      "0x0",
+      "0xf00"
+    ],
+    "buffers_cacheable": false
+  },
+  "checks": [
+    {
+      "path": "pl_python",
+      "n_events": 1,
+      "events_bit_exact": 1,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 1903952215,
+      "n_triggered": 0,
+      "expected_n_triggered": 0,
+      "ok": true
+    },
+    {
+      "path": "pl_python",
+      "n_events": 16,
+      "events_bit_exact": 16,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 1903952215,
+      "n_triggered": 0,
+      "expected_n_triggered": 0,
+      "ok": true
+    },
+    {
+      "path": "pl_python",
+      "n_events": 256,
+      "events_bit_exact": 256,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 1903952215,
+      "n_triggered": 3,
+      "expected_n_triggered": 3,
+      "ok": true
+    },
+    {
+      "path": "pl_python",
+      "n_events": 4096,
+      "events_bit_exact": 4096,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 1903952215,
+      "n_triggered": 45,
+      "expected_n_triggered": 45,
+      "ok": true
+    },
+    {
+      "path": "pl_python",
+      "n_events": 65536,
+      "events_bit_exact": 65536,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 1903952215,
+      "n_triggered": 680,
+      "expected_n_triggered": 680,
+      "ok": true
+    },
+    {
+      "path": "pl_threshold_1e-5",
+      "n_events": 16384,
+      "events_bit_exact": 16384,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 1903952215,
+      "n_triggered": 170,
+      "expected_n_triggered": 170,
+      "ok": true
+    },
+    {
+      "path": "pl_threshold_1e-4",
+      "n_events": 16384,
+      "events_bit_exact": 16384,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 1605632000,
+      "n_triggered": 578,
+      "expected_n_triggered": 578,
+      "ok": true
+    },
+    {
+      "path": "pl_threshold_zero",
+      "n_events": 16384,
+      "events_bit_exact": 16384,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 0,
+      "n_triggered": 16384,
+      "expected_n_triggered": 16384,
+      "ok": true
+    },
+    {
+      "path": "pl_threshold_max",
+      "n_events": 16384,
+      "events_bit_exact": 16384,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 4294967295,
+      "n_triggered": 0,
+      "expected_n_triggered": 0,
+      "ok": true
+    },
+    {
+      "path": "pl_c",
+      "n_events": 1,
+      "n_triggered": 0,
+      "expected_n_triggered": 0,
+      "ok": true
+    },
+    {
+      "path": "pl_c",
+      "n_events": 16,
+      "n_triggered": 0,
+      "expected_n_triggered": 0,
+      "ok": true
+    },
+    {
+      "path": "pl_c",
+      "n_events": 256,
+      "n_triggered": 3,
+      "expected_n_triggered": 3,
+      "ok": true
+    },
+    {
+      "path": "pl_c",
+      "n_events": 4096,
+      "n_triggered": 45,
+      "expected_n_triggered": 45,
+      "ok": true
+    },
+    {
+      "path": "pl_c",
+      "n_events": 65536,
+      "n_triggered": 680,
+      "expected_n_triggered": 680,
+      "ok": true
+    },
+    {
+      "path": "pl_c_buffer",
+      "n_events": 65536,
+      "events_bit_exact": 65536,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "ok": true
+    },
+    {
+      "path": "fabric_beats",
+      "ok": true
+    },
+    {
+      "n_events": 16384,
+      "events_bit_exact": 16384,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "path": "arm",
+      "threshold": 1903952215,
+      "n_triggered": 170,
+      "expected_n_triggered": 170,
+      "ok": true
+    }
+  ],
+  "all_ok": true,
+  "pl_fit": {
+    "us_per_event": 0.15,
+    "overhead_us": 5.24
+  },
+  "fabric": {
+    "source": "pl_c",
+    "fclk0_mhz": 100.0,
+    "first_event_cycles": 14,
+    "first_event_us": 0.14,
+    "first_event_cycles_range": [
+      14,
+      14
+    ],
+    "batch_cycles": {
+      "1": 28,
+      "16": 253,
+      "256": 3853,
+      "4096": 61453,
+      "65536": 983054
+    },
+    "interval_cycles_range": [
+      15,
+      54
+    ],
+    "beats_ok": true,
+    "hls_first_event_cycles": 80,
+    "hls_interval_cycles": 15,
+    "cycles_per_event": 15.0,
+    "offset_cycles": 13.0,
+    "us_per_event": 0.15
+  },
+  "arm_over_pl": {
+    "1": 73.17,
+    "16": 595.26,
+    "256": 1859.15,
+    "4096": 2073.01,
+    "65536": 2092.72
+  },
+  "end": "2026-12-06 05:09:22"
+}

@@ -6,19 +6,32 @@ if {[lindex $args 0] eq "-f"} {
 set top [lindex $args 0]
 set tag [lindex $args 1]
 set steps [lrange $args 2 end]
+set network anomaly_encoder
 set encoder_dir [file join $root build hls4ml_encoder firmware]
+set wrapper_dir [file join $root hls]
+set vectors [file join $root build hls vectors.txt]
+set ip_zip [file join $root results stage3 anomaly_trigger_ip.zip]
+if {[string match "student_*" $tag]} {
+    set student [string range $tag 8 end]
+    set network anomaly_student
+    set encoder_dir [file join $root build hls4ml_student $student firmware]
+    set wrapper_dir [file join $root hls student]
+    set vectors [file join $root build hls4ml_student $student vectors.txt]
+    set ip_zip [file join $root results stage5 anomaly_trigger_ip.zip]
+}
 set work [file join $root build hls $tag]
 file mkdir $work
 cd $work
-set flags "-std=c++14 -I$encoder_dir -I[file join $root hls]"
+file copy -force [file join $root hls anomaly_trigger_tb.cpp] $work
+set flags "-std=c++14 -I$encoder_dir -I$wrapper_dir"
 
 open_project -reset ${top}_prj
 set_top $top
-add_files [file join $encoder_dir anomaly_encoder.cpp] -cflags $flags
+add_files [file join $encoder_dir $network.cpp] -cflags $flags
 if {$top eq "anomaly_trigger"} {
-    add_files [file join $root hls anomaly_trigger.cpp] -cflags $flags
-    add_files -tb [file join $root hls anomaly_trigger_tb.cpp] -cflags $flags
-    add_files -tb [file join $root build hls vectors.txt]
+    add_files [file join $wrapper_dir anomaly_trigger.cpp] -cflags $flags
+    add_files -tb [file join $work anomaly_trigger_tb.cpp] -cflags $flags
+    add_files -tb $vectors
     add_files -tb [file join $encoder_dir weights]
 }
 open_solution -reset solution1 -flow_target vivado
@@ -40,6 +53,6 @@ if {"cosim" in $steps} {
 }
 if {"export" in $steps} {
     export_design -format ip_catalog -vendor user -library hls -version 1.0 -display_name "Anomaly trigger" \
-        -output [file join $root results stage3 anomaly_trigger_ip.zip]
+        -output $ip_zip
 }
 exit

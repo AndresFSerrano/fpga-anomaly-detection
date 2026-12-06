@@ -1,0 +1,7 @@
+{
+  "design_point": "student s16, 57-16-1 w8 a10, hls4ml io_parallel Latency RF 1, one event every 15 cycles",
+  "vivado_tag": "student_100_probe",
+  "fclk0_mhz": 100.0,
+  "first_event_cycles": 80,
+  "interval_cycles": 15
+}
