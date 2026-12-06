@@ -16,6 +16,8 @@ DESIGNS = [("VAE encoder", "results/stage4/board/timing.csv", 0), ("Student", "r
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="results/stage5/board_timing.png")
+    parser.add_argument("--bram-timing", default="results/stage6/board/timing.csv")
+    parser.add_argument("--bram-out", default="results/stage6/bram_feed.png")
     return parser.parse_args()
 
 
@@ -52,6 +54,33 @@ def draw_line(ax, x, y, color_index, dashed, text, first_value=False):
         label_point(ax, x[0], y[0], duration(y[0]), (6, 8))
 
 
+def plot_bram_feed(path, out):
+    """Time per event of the on-chip fed student against batch size, from the probe's last-input to first-output gap."""
+    rows = read_rows(path, "pl_c")
+    sizes = [batch_size(row) for row in rows]
+    per_event_ns = [float(row["fabric_gap_cycles"]) * 10.0 / batch_size(row) for row in rows]
+    figure, ax = plt.subplots(figsize=(6.4, 4.4))
+    ax.plot(sizes, per_event_ns, color=SERIES_COLORS[1], linewidth=2, marker="o", markersize=5)
+    ax.axhline(25.0, color=TEXT_SECONDARY, linewidth=1.2, linestyle="--")
+    ax.annotate("LHC: one collision every 25 ns", (40, 25.0), xytext=(0, 6), textcoords="offset points",
+                fontsize=8, color=TEXT_SECONDARY)
+    label_point(ax, sizes[0], per_event_ns[0], f"one event, {per_event_ns[0]:.0f} ns", (8, 0))
+    label_point(ax, sizes[-1], per_event_ns[-1], f"{per_event_ns[-1]:.1f} ns", (6, 8))
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(0.6, sizes[-1] * 6)
+    ax.set_xlabel("Events per batch, held in on-chip memory")
+    ax.set_ylabel("Time per event inside the fabric [ns]")
+    ax.set_title("Student fed one whole event per clock")
+    styled_axes(ax)
+    figure.text(0.5, 0.005, "PYNQ-Z1 at 100 MHz, probe cycles from the last input word to the first result",
+                ha="center", fontsize=8, color=TEXT_SECONDARY)
+    figure.tight_layout(rect=(0, 0.03, 1, 1))
+    figure.savefig(out, dpi=150, facecolor="white")
+    plt.close(figure)
+    print(f"wrote {Path(out)}")
+
+
 def main():
     args = parse_args()
     figure, (left, right) = plt.subplots(1, 2, figsize=(11.5, 4.6))
@@ -82,6 +111,7 @@ def main():
     figure.savefig(args.out, dpi=150, facecolor="white")
     plt.close(figure)
     print(f"wrote {Path(args.out)}")
+    plot_bram_feed(args.bram_timing, args.bram_out)
 
 
 if __name__ == "__main__":

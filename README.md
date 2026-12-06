@@ -2,7 +2,7 @@
 
 A small reproduction of the Level-1 trigger anomaly detector from [Govorkova et al., Nature Machine Intelligence 4, 154 (2022)](https://arxiv.org/abs/2108.03986), running on a PYNQ-Z1 board (Zynq-7020).
 
-The detector is an autoencoder trained only on ordinary LHC collisions. It keeps the events it finds strange, and at the L1 trigger that decision has to be taken in hardware, in well under a microsecond, letting through about one background event in 100,000. I trained it on the public dataset, turned it into a circuit with hls4ml, measured it on the board, and then distilled it into a network small enough to run seven times faster.
+The detector is an autoencoder trained only on ordinary LHC collisions. It keeps the events it finds strange, and at the L1 trigger that decision has to be taken in hardware, in well under a microsecond, letting through about one background event in 100,000. I trained it on the public dataset, turned it into a circuit with hls4ml, measured it on the board, distilled it into a network small enough to run seven times faster, and fed that network one whole event per clock to check that it keeps up with the LHC.
 
 ## Results
 
@@ -12,9 +12,10 @@ Measured on the board, inside the FPGA at 100 MHz:
 |---|---|---|---|---|
 | VAE encoder, 12 bits | 1.97 µs | 1.76 µs | 568,000 | 43 % / 75 % |
 | Distilled student, 945 parameters | 0.28 µs | 0.15 µs | 6.7 million | 31 % / 26 % |
+| Same student, events held in on-chip memory | 0.22 µs | 10 ns | 100 million | 33 % / 26 % |
 | Same VAE in C++ on the board's ARM core | 1.1 ms | 1.1 ms | 910 | |
 
-Both circuits return exactly the outputs of their C++ emulation on all 16,384 test events. Latency runs from the first input word to the word that carries the result, counted by a probe I placed on the IP's streams.
+Both circuits return exactly the outputs of their C++ emulation on all 16,384 test events. Latency runs from the first input word to the word that carries the result, counted by a probe I placed on the IP's streams. With the events in on-chip memory it runs from the last input word to the first result.
 
 ![Time per event on the board](results/stage5/board_timing.png)
 
@@ -45,12 +46,17 @@ The 68 % bootstrap intervals are in `results/stage3/tail_uncertainty.csv` and `r
 
 ![Students against the teacher](results/stage5/tail_vs_latency.png)
 
+**At the LHC rate.** The 15 words per event come from the board's 64-bit DMA, and its memory could not feed 40 million events per second anyway. So I load up to 2,048 events into on-chip memory and give the network one whole event per clock. On the board each extra event adds exactly one cycle: a new event every 10 ns, against one collision every 25 ns at the LHC. A single event takes 22 cycles, of which 10 are the network and the rest are reading, unpacking and storing.
+
+![On-chip feed](results/stage6/bram_feed.png)
+
 ## Limits
 
 - The signals were also used to choose β and the student, as in the paper, which is somewhat optimistic.
 - The threshold at 10⁻⁵ rests on 16 background events.
 - The student depends a lot on the training seed. I train three and keep the one that best follows the teacher on the top 0.1 % of background.
-- On the board the events come from memory through the DMA. In the real trigger they arrive in parallel every 25 ns.
+- On the board the events come from memory through the DMA, or from on-chip memory loaded by it. In the real trigger they arrive in parallel from the detector links.
+- 0.22 µs for one event is still far from the tens of nanoseconds of the deployed triggers, which use smaller models, faster clocks and larger FPGAs.
 
 ## Running it
 
@@ -91,12 +97,21 @@ board/run_vivado.bat student
 python plot_stage5.py
 ```
 
+Student fed from on-chip memory:
+
+```
+python convert_bram.py
+board/run_vivado.bat student_bram
+python convert_bram.py --reuse-hls
+```
+
 Board overlays and payloads:
 
 ```
 board/run_vivado.bat
 python prepare_board.py
 python prepare_board.py student
+python prepare_board.py student_bram
 ```
 
 The PYNQ-Z1 runs the PYNQ 3.0 image. I copy the archive over the micro-USB console and run:
@@ -106,4 +121,4 @@ tar xzf board_payload.tar.gz
 sudo bash anomaly-z1/run_board.sh
 ```
 
-The student is the same with `board_payload_student.tar.gz` and `anomaly-z1-student/run_board.sh`. With both `timing.csv` copied back, `python plot_board.py` draws the figure above.
+The student and the on-chip test are the same with `board_payload_student.tar.gz` and `board_payload_student_bram.tar.gz`. With the `timing.csv` files copied back, `python plot_board.py` draws the board figures.
