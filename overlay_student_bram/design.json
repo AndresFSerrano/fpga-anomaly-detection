@@ -1,0 +1,12 @@
+{
+  "design_point": "student s16, 57-16-1 w8 a10, hls4ml io_parallel Latency RF 1, up to 2048 events loaded into on-chip memory, run loop at II 1",
+  "vivado_tag": "student_bram_100_probe",
+  "fclk0_mhz": 100.0,
+  "max_events": 2048,
+  "first_event_cycles": 86,
+  "interval_cycles": 18,
+  "run_interval_cycles": 1,
+  "run_iteration_latency_cycles": 15,
+  "network_latency_cycles": 10,
+  "network_interval_cycles": 1
+}

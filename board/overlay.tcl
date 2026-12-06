@@ -7,7 +7,10 @@ set work [file join $root build vivado $tag]
 set out [file join $work out]
 set reports [file join $root results stage4 reports]
 set dest [file join $root overlay]
-if {[string match "student*" $tag]} {
+if {[string match "student_bram*" $tag]} {
+    set reports [file join $root results stage6 reports]
+    set dest [file join $root overlay_student_bram]
+} elseif {[string match "student*" $tag]} {
     set reports [file join $root results stage5 reports]
     set dest [file join $root overlay_student]
 }

@@ -22,9 +22,11 @@ AP_START, AP_DONE_OR_IDLE = 0x1, 0x6
 AFI0_BASE, AFI_RDCHAN_CTRL, AFI_WRCHAN_CTRL, AFI_32BIT = 0xF8008000, 0x00, 0x14, 0x1
 PROBE_CLEAR, PROBE_ID, PROBE_ID_VALUE, PROBE_DONE = 0x00, 0x04, 0x50524F42, 0x2
 PROBE_REGISTERS = {"status": 0x00, "first_out": 0x08, "last_out": 0x0C, "in_beats": 0x10, "out_beats": 0x14,
-                   "min_interval": 0x18, "max_interval": 0x1C}
+                   "min_interval": 0x18, "max_interval": 0x1C, "gap": 0x20, "last_in": 0x24}
+PROBE_GAP_REVISION = 2
 FABRIC_COLUMNS = ["fabric_first_cycles", "fabric_batch_cycles", "fabric_first_us", "fabric_batch_us",
                   "fabric_interval_min", "fabric_interval_max", "fabric_beats_ok"]
+GAP_COLUMNS = ["fabric_gap_cycles", "fabric_gap_min", "fabric_gap_max", "fabric_last_in_cycles"]
 INPUT_FRACTION_BITS = 12
 N_INPUTS = 57
 SCORE_FRACTION_BITS = 32
@@ -152,25 +154,42 @@ def linear_fit(n_events, times_us):
     return float(slope), float(intercept)
 
 
+def gap_fit(n_events, gap_cycles):
+    """Least-squares II and c + L of the cycles from the last input word to the first result, c + L + (N - 1) II."""
+    return linear_fit(np.asarray(n_events, dtype=float) - 1, gap_cycles)
+
+
 def probe_complete(reading, n_events):
     """Whether a probe reading saw every input and output beat of the batch and its closing TLAST."""
     return (reading["in_beats"] == n_events * N_IN_WORDS and reading["out_beats"] == n_events * N_OUT_WORDS
             and bool(reading["status"] & PROBE_DONE))
 
 
-def fabric_columns(n_events, first, batch, interval_min, interval_max, beats_ok, clock_mhz=FCLK0_MHZ):
-    """Timing-row columns of the probe: cycles and us to the first and last output beat, event interval range."""
+def fabric_columns(n_events, first, batch, interval_min, interval_max, beats_ok, clock_mhz=FCLK0_MHZ, gap=None):
+    """Timing-row columns of the probe: cycles and us to the first and last output beat, event interval range, and
+    when gap is (median, min, max, last input beat) the cycles from the last input word to the first output word."""
     single = n_events < 2
-    return dict(zip(FABRIC_COLUMNS, [int(first), int(batch), round(first / clock_mhz, 3), round(batch / clock_mhz, 3),
-                                     None if single else int(interval_min), None if single else int(interval_max),
-                                     bool(beats_ok)]))
+    values = [int(first), int(batch), round(first / clock_mhz, 3), round(batch / clock_mhz, 3),
+              None if single else int(interval_min), None if single else int(interval_max), bool(beats_ok)]
+    columns = dict(zip(FABRIC_COLUMNS, values))
+    columns.update(zip(GAP_COLUMNS, [None] * len(GAP_COLUMNS) if gap is None else [int(value) for value in gap]))
+    return columns
 
 
-def fabric_from_readings(readings, n_events, clock_mhz=FCLK0_MHZ):
+def upper_median(values):
+    """Middle value of the sorted values, the upper one for an even count, as bench.cpp takes it."""
+    return sorted(values)[len(values) // 2]
+
+
+def fabric_from_readings(readings, n_events, clock_mhz=FCLK0_MHZ, gap=False):
     """Probe columns of one batch size from the readings of its repetitions, with the medians bench.cpp takes."""
-    middle = len(readings) // 2
-    first = sorted(reading["first_out"] for reading in readings)[middle]
-    batch = sorted(reading["last_out"] for reading in readings)[middle]
-    return fabric_columns(n_events, first, batch, min(reading["min_interval"] for reading in readings),
+    gap_values = None
+    if gap:
+        gaps = [int(signed(reading["gap"], 32)) for reading in readings]
+        last_in = upper_median([reading["last_in"] for reading in readings])
+        gap_values = (upper_median(gaps), min(gaps), max(gaps), last_in)
+    return fabric_columns(n_events, upper_median([reading["first_out"] for reading in readings]),
+                          upper_median([reading["last_out"] for reading in readings]),
+                          min(reading["min_interval"] for reading in readings),
                           max(reading["max_interval"] for reading in readings),
-                          all(probe_complete(reading, n_events) for reading in readings), clock_mhz)
+                          all(probe_complete(reading, n_events) for reading in readings), clock_mhz, gap_values)

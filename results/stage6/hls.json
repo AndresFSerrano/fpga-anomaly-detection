@@ -1,0 +1,79 @@
+{
+  "student": "s16",
+  "architecture": "57-16-1 w8 a10",
+  "max_events": 2048,
+  "network": {
+    "latency_cycles": 10,
+    "interval_cycles": 1
+  },
+  "loops": {
+    "load": {
+      "ii_cycles": 15,
+      "iteration_latency_cycles": 15,
+      "trip_count": [
+        1,
+        2048
+      ],
+      "loop_latency_cycles": [
+        15,
+        30720
+      ],
+      "call_latency_cycles": [
+        17,
+        30722
+      ]
+    },
+    "run": {
+      "ii_cycles": 1,
+      "iteration_latency_cycles": 15,
+      "trip_count": [
+        1,
+        2048
+      ],
+      "loop_latency_cycles": [
+        14,
+        2061
+      ],
+      "call_latency_cycles": [
+        16,
+        2063
+      ]
+    },
+    "drain": {
+      "ii_cycles": 2,
+      "iteration_latency_cycles": 3,
+      "trip_count": [
+        1,
+        2048
+      ],
+      "loop_latency_cycles": [
+        2,
+        4096
+      ],
+      "call_latency_cycles": [
+        4,
+        4098
+      ]
+    }
+  },
+  "trigger_ip": {
+    "latency_cycles": 36890,
+    "latency_ns": 368900.0,
+    "interval_cycles": 36891,
+    "estimated_clock_ns": 7.274,
+    "timing_met": true,
+    "BRAM_18K": 118,
+    "BRAM_18K_pct": 42.1,
+    "DSP": 63,
+    "DSP_pct": 28.6,
+    "FF": 20536,
+    "FF_pct": 19.3,
+    "LUT": 28516,
+    "LUT_pct": 53.6
+  },
+  "cosim_events": 128,
+  "cosim_status": "Pass",
+  "cosim_latency_cycles": 2372,
+  "batch_cycles_per_event": 18,
+  "first_event_cycles": 86
+}

@@ -25,6 +25,7 @@ VITIS_HLS_INCLUDE = Path("Z:/Xilinx/Vitis_HLS/2022.2/include")
 ARM_CXX = Path("Z:/Xilinx/Vitis/2022.2/gnu/aarch32/nt/gcc-arm-linux-gnueabi/bin/arm-linux-gnueabihf-g++.exe")
 ARM_SYSROOT = ARM_CXX.parents[1] / "cortexa9t2hf-neon-xilinx-linux-gnueabi"
 SIZES = [1, 16, 256, 4096, 65536]
+BRAM_SIZES = [1, 2, 4, 16, 256, 2048]
 TEXT_SUFFIXES = {".py", ".sh", ".cpp", ".h", ".txt", ".json"}
 KIT_FILES = {"run_board.py": "board/run_board.py", "run_board.sh": "board/run_board.sh",
              "mock_pynq.py": "board/mock_pynq.py", "bench.cpp": "board/bench.cpp", "ad/board.py": "ad/board.py"}
@@ -33,11 +34,17 @@ FIRMWARE = ["defines.h", "parameters.h", "weights", "nnet_utils", "ap_types"]
 DESIGNS = {
     "teacher": {"encoder_dir": "build/hls4ml_encoder", "project": "anomaly_encoder", "vectors": "build/hls/vectors.txt",
                 "thresholds": "results/stage3/thresholds.json", "overlay": "overlay", "out": "build/board_payload",
-                "wrapper": "hls", "folder": "anomaly-z1"},
+                "wrapper": "hls", "folder": "anomaly-z1", "network": "teacher", "sizes": SIZES, "max_events": None},
     "student": {"encoder_dir": "build/hls4ml_student/{student}", "project": "anomaly_student",
                 "vectors": "build/hls4ml_student/{student}/vectors.txt", "thresholds": "results/stage5/thresholds.json",
                 "overlay": "overlay_student", "out": "build/board_payload_student", "wrapper": "hls/student",
-                "folder": "anomaly-z1-student"},
+                "folder": "anomaly-z1-student", "network": "student", "sizes": SIZES, "max_events": None},
+    "student_bram": {"encoder_dir": "build/hls4ml_student/{student}", "project": "anomaly_student",
+                     "vectors": "build/hls4ml_student/{student}/vectors.txt",
+                     "thresholds": "results/stage5/thresholds.json", "overlay": "overlay_student_bram",
+                     "out": "build/board_payload_student_bram", "wrapper": "hls/student_bram",
+                     "folder": "anomaly-z1-student-bram", "network": "student", "sizes": BRAM_SIZES,
+                     "max_events": 2048},
 }
 
 
@@ -65,12 +72,12 @@ def parse_args():
 
 
 def design_defaults(args):
-    """Fill the paths left out on the command line with those of the design; the student is the one stage 5 chose."""
-    if args.design == "student" and args.student is None:
+    """Fill the settings left out on the command line with those of the design; the student is the one stage 5 chose."""
+    if DESIGNS[args.design]["network"] == "student" and args.student is None:
         args.student = json.loads(Path(args.choice).read_text(encoding="utf-8"))["chosen"]
     for key, value in DESIGNS[args.design].items():
         if getattr(args, key, None) is None:
-            setattr(args, key, value.format(student=args.student))
+            setattr(args, key, value.format(student=args.student) if isinstance(value, str) else value)
     return args
 
 
@@ -104,9 +111,9 @@ def emulate_student(function, x):
     return y[:, 0]
 
 
-def expected_outputs(design, function, x, threshold_code):
-    """Output words, exact score codes (2^-32) and trigger bits that the design's emulation gives for board inputs x."""
-    if design == "student":
+def expected_outputs(network, function, x, threshold_code):
+    """Output words, exact score codes (2^-32) and trigger bits that the network's emulation gives for board inputs x."""
+    if network == "student":
         y = emulate_student(function, x)
         first, second, fire = student_output_words(y, threshold_code)
         return np.column_stack([first, second]), score_codes(student_score(y)), fire
@@ -115,12 +122,12 @@ def expected_outputs(design, function, x, threshold_code):
     return np.column_stack([first, second]), score_codes(poly_score(mu, log_var)), fire
 
 
-def check_vectors(design, function, path):
+def check_vectors(network, function, path):
     """Rerun the testbench vectors that passed C/RTL cosimulation and compare the words."""
     lines = Path(path).read_text(encoding="utf-8").split("\n")
     n_events, threshold_code = (int(value) for value in lines[0].split())
     rows = np.array([[int(token, 16) for token in line.split()] for line in lines[1:n_events + 1]], dtype=np.uint64)
-    expected, _, _ = expected_outputs(design, function, unpack_inputs(rows[:, :15]), threshold_code)
+    expected, _, _ = expected_outputs(network, function, unpack_inputs(rows[:, :15]), threshold_code)
     return compare_outputs(expected, rows[:, 15:])
 
 
@@ -148,7 +155,7 @@ def select_events(args, function, threshold_score, rng):
     background = quantize_fixed(hardware_inputs(load_rows(data_dir / BACKGROUND_FILE, rows)), *INPUT_TYPE)
     pool_rows = np.arange(args.signal_pool)
     pool = quantize_fixed(hardware_inputs(load_rows(data_dir / SIGNALS[args.signal][0], pool_rows)), *INPUT_TYPE)
-    pool_score = expected_outputs(args.design, function, pool, 0)[1] / 2.0 ** 32
+    pool_score = expected_outputs(args.network, function, pool, 0)[1] / 2.0 ** 32
     n_random = args.n_signal // 2
     random_part = rng.choice(len(pool), size=n_random, replace=False)
     taken = set(random_part.tolist())
@@ -205,7 +212,7 @@ def file_entry(path, out):
 
 
 def overlay_entry(overlay):
-    """Address map and clock of the overlay, read from its .hwh."""
+    """Address map, clock and probe revision of the overlay, read from its .hwh."""
     hwh = overlay / "anomaly_trigger.hwh"
     addresses = {name: {"base": hex(base), "high": hex(high), "vlnv": vlnv}
                  for name, (base, high, vlnv) in hwh_address_map(hwh).items()}
@@ -213,7 +220,8 @@ def overlay_entry(overlay):
     entry = {"bit": "overlay/anomaly_trigger.bit", "hwh": "overlay/anomaly_trigger.hwh", "addresses": addresses,
              "fclk0_mhz": float(ps["PCW_ACT_FPGA0_PERIPHERAL_FREQMHZ"]),
              "fclk0_divisors": [int(ps["PCW_FCLK0_PERIPHERAL_DIVISOR0"]), int(ps["PCW_FCLK0_PERIPHERAL_DIVISOR1"])],
-             "bit_bytes": (overlay / "anomaly_trigger.bit").stat().st_size}
+             "bit_bytes": (overlay / "anomaly_trigger.bit").stat().st_size,
+             "probe_revision": int(hwh_parameters(hwh, "probe").get("REVISION", 1))}
     bases = {item["vlnv"].rsplit(":", 1)[0]: int(item["base"], 16) for item in addresses.values()}
     if (bases.get("xilinx.com:ip:axi_dma") != DMA_BASE or bases.get("user:hls:anomaly_trigger") != TRIGGER_BASE
             or bases.get("xilinx.com:module_ref:axis_probe") != PROBE_BASE):
@@ -237,14 +245,14 @@ def main():
     out, overlay, encoder_dir = Path(args.out), Path(args.overlay), Path(args.encoder_dir)
     thresholds = json.loads(Path(args.thresholds).read_text(encoding="utf-8"))
     threshold = thresholds[args.fpr]
-    function, stamp = load_emulation(encoder_dir, args.project, 2 if args.design == "student" else 3)
-    vectors = check_vectors(args.design, function, args.vectors)
+    function, stamp = load_emulation(encoder_dir, args.project, 2 if args.network == "student" else 3)
+    vectors = check_vectors(args.network, function, args.vectors)
     print(f"emulation {stamp} against the cosim vectors: {vectors}", flush=True)
     if not vectors["bit_exact"]:
         raise SystemExit("the emulation library does not reproduce the cosimulated vectors")
     rng = np.random.default_rng(args.seed)
     x, labels = select_events(args, function, threshold["score"], rng)
-    expected, scores, fire = expected_outputs(args.design, function, x, threshold["register_code"])
+    expected, scores, fire = expected_outputs(args.network, function, x, threshold["register_code"])
     if not np.array_equal(with_threshold(expected, scores, threshold["register_code"]), expected):
         raise SystemExit("trigger bits from the exact scores disagree with the expected words")
 
@@ -264,7 +272,7 @@ def main():
                 "expected_n_triggered": count_triggers(expected),
                 "expected_n_triggered_by_label": {str(label): int(fire[labels == label].sum()) for label in range(3)},
                 "files": {name: file_entry(out / f"{name}.npy", out) for name in arrays},
-                "overlay": overlay_entry(overlay), "sizes": SIZES,
+                "overlay": overlay_entry(overlay), "sizes": args.sizes, "max_events": args.max_events,
                 "hls": json.loads((overlay / "design.json").read_text(encoding="utf-8")),
                 "emulation": {"library": f"{args.project}-{stamp}.so", "cosim_vectors": vectors},
                 "arm_prebuilt": cross}

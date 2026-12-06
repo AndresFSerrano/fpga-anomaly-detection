@@ -11,7 +11,16 @@ set encoder_dir [file join $root build hls4ml_encoder firmware]
 set wrapper_dir [file join $root hls]
 set vectors [file join $root build hls vectors.txt]
 set ip_zip [file join $root results stage3 anomaly_trigger_ip.zip]
-if {[string match "student_*" $tag]} {
+set keep_network 0
+if {[string match "student_bram_*" $tag]} {
+    set keep_network 1
+    set student [string range $tag 13 end]
+    set network anomaly_student
+    set encoder_dir [file join $root build hls4ml_student $student firmware]
+    set wrapper_dir [file join $root hls student_bram]
+    set vectors [file join $root build hls4ml_student $student vectors.txt]
+    set ip_zip [file join $root results stage6 anomaly_trigger_ip.zip]
+} elseif {[string match "student_*" $tag]} {
     set student [string range $tag 8 end]
     set network anomaly_student
     set encoder_dir [file join $root build hls4ml_student $student firmware]
@@ -19,6 +28,7 @@ if {[string match "student_*" $tag]} {
     set vectors [file join $root build hls4ml_student $student vectors.txt]
     set ip_zip [file join $root results stage5 anomaly_trigger_ip.zip]
 }
+file mkdir [file dirname $ip_zip]
 set work [file join $root build hls $tag]
 file mkdir $work
 cd $work
@@ -41,6 +51,9 @@ set_clock_uncertainty 27%
 config_compile -name_max_length 80
 config_schedule -enable_dsp_full_reg=false
 config_op mul -latency 2
+if {$keep_network} {
+    set_directive_inline -off $network
+}
 
 if {"csim" in $steps} {
     csim_design

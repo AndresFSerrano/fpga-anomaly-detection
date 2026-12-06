@@ -1,5 +1,6 @@
 module axis_probe #(
-    parameter OUT_WORDS = 2
+    parameter OUT_WORDS = 2,
+    parameter REVISION = 2
 ) (
     (* X_INTERFACE_INFO = "xilinx.com:signal:clock:1.0 aclk CLK" *)
     (* X_INTERFACE_PARAMETER = "ASSOCIATED_BUSIF s_axi:s_axis_in:m_axis_in:s_axis_out:m_axis_out, ASSOCIATED_RESET aresetn" *)
@@ -62,6 +63,7 @@ module axis_probe #(
     assign s_axis_out_tready = m_axis_out_tready;
 
     wire in_beat = s_axis_in_tvalid && m_axis_in_tready;
+    wire in_last = in_beat && s_axis_in_tlast;
     wire out_beat = s_axis_out_tvalid && m_axis_out_tready;
     wire write = s_axi_awvalid && s_axi_wvalid && !s_axi_bvalid;
     wire read = s_axi_arvalid && !s_axi_rvalid;
@@ -78,6 +80,9 @@ module axis_probe #(
     reg [31:0] event_start;
     reg [31:0] min_interval;
     reg [31:0] max_interval;
+    reg seen_last;
+    reg [31:0] last_in;
+    reg [31:0] gap;
     wire [31:0] interval = cycle - event_start;
     wire start = !clear && !running && in_beat;
 
@@ -111,6 +116,8 @@ module axis_probe #(
                 4'd5: s_axi_rdata <= out_beats;
                 4'd6: s_axi_rdata <= min_interval;
                 4'd7: s_axi_rdata <= max_interval;
+                4'd8: s_axi_rdata <= gap;
+                4'd9: s_axi_rdata <= last_in;
                 default: s_axi_rdata <= 32'd0;
             endcase
         end else if (s_axi_rready) begin
@@ -142,10 +149,20 @@ module axis_probe #(
             event_start <= 32'd0;
             min_interval <= 32'hFFFFFFFF;
             max_interval <= 32'd0;
+            seen_last <= start && s_axis_in_tlast;
+            last_in <= 32'd0;
+            gap <= 32'd0;
         end else if (running) begin
             cycle <= cycle + 32'd1;
             if (in_beat) begin
                 in_beats <= in_beats + 32'd1;
+            end
+            if (in_last && !seen_last) begin
+                seen_last <= 1'b1;
+                last_in <= cycle;
+                if (out_beats != 32'd0) begin
+                    gap <= first_out - cycle;
+                end
             end
             if (out_beat) begin
                 out_beats <= out_beats + 32'd1;
@@ -153,6 +170,9 @@ module axis_probe #(
                 word <= (word == OUT_WORDS - 1) ? 8'd0 : word + 8'd1;
                 if (out_beats == 32'd0) begin
                     first_out <= cycle;
+                    if (seen_last) begin
+                        gap <= cycle - last_in;
+                    end
                 end
                 if (word == 8'd0) begin
                     event_start <= cycle;

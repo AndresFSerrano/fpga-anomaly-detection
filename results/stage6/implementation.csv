@@ -1,0 +1,2 @@
+point,fclk0_mhz,strategy,wns_ns,tns_ns,whs_ns,timing_met,lut,lut_pct,ff,ff_pct,dsp,dsp_pct,bram_tiles,bram_pct,ip_lut,ip_ff,ip_ramb36,ip_ramb18,ip_dsp,hls_ip_lut,hls_ip_ff,hls_ip_dsp,hls_ip_bram18k,hls_clock_ns,student,architecture,network_latency_cycles,load_ii_cycles,run_ii_cycles,drain_ii_cycles,load_iteration_latency_cycles,run_iteration_latency_cycles,drain_iteration_latency_cycles
+student_bram_100_probe,100.0,default,0.978,0.000000,0.015,True,17608,33.10,15258,14.34,57,25.91,62,44.29,14720,11341,59,0,57,28516,20536,63,118,7.274,s16,57-16-1 w8 a10,10,15,1,2,15,15,3

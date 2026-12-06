@@ -12,10 +12,11 @@ from ad.hls import quantize_fixed, quantize_relu
 from ad.quantized import quantized_custom_objects
 from ad.student import (INPUT_SHIFTS, build_student, describe, input_shifts, log_score_target, student_forward,
                         student_inputs, student_output_words, student_precisions, student_score, teacher_equivalent)
+from convert_bram import hierarchy_cells, loop_summary
 from convert_hls import load_encoder
 from convert_student import cosim_summary, event_loop
 from distill import tail_correlation, tail_weights
-from prepare_board import design_defaults, expected_outputs
+from prepare_board import BRAM_SIZES, SIZES, design_defaults, expected_outputs
 
 
 def board_x(n, seed):
@@ -34,9 +35,10 @@ def test_quantize_relu_rounds_half_to_even_and_saturates():
 def test_input_shifts_are_the_teacher_input_batchnorm_in_powers_of_two():
     teacher = load_encoder(Path(__file__).resolve().parents[1] / "models" / "vae_encoder_ptq12.h5")
     assert input_shifts(teacher) == INPUT_SHIFTS
-    header = (Path(__file__).resolve().parents[1] / "hls" / "student" / "anomaly_trigger.h").read_text()
-    table = re.search(r"INPUT_SHIFT\[N_INPUTS\] = \{([^}]*)\}", header).group(1)
-    assert tuple(int(value) for value in table.split(",")) == INPUT_SHIFTS
+    for wrapper in ["student", "student_bram"]:
+        header = (Path(__file__).resolve().parents[1] / "hls" / wrapper / "anomaly_trigger.h").read_text()
+        table = re.search(r"INPUT_SHIFT\[N_INPUTS\] = \{([^}]*)\}", header).group(1)
+        assert tuple(int(value) for value in table.split(",")) == INPUT_SHIFTS
 
 
 def test_student_inputs_shift_truncate_and_saturate_onto_the_student_grid():
@@ -125,9 +127,24 @@ def test_design_defaults_point_the_student_payload_at_the_chosen_student(tmp_pat
     assert student.encoder_dir == "build/hls4ml_student/s16" and student.project == "anomaly_student"
     assert student.vectors == "build/hls4ml_student/s16/vectors.txt" and student.overlay == "overlay_student"
     assert student.folder == "anomaly-z1-student" and student.out == "build/board_payload_student"
+    assert student.network == "student" and student.sizes == SIZES and student.max_events is None
     teacher = design_defaults(Namespace(design="teacher", student=None, choice=str(choice),
                                         **{**dict.fromkeys(keys), "out": "elsewhere"}))
     assert teacher.encoder_dir == "build/hls4ml_encoder" and teacher.folder == "anomaly-z1" and teacher.out == "elsewhere"
+    assert teacher.network == "teacher"
+
+
+def test_design_defaults_of_the_bram_fed_student(tmp_path):
+    choice = tmp_path / "choice.json"
+    choice.write_text(json.dumps({"chosen": "s16"}))
+    keys = ["encoder_dir", "project", "vectors", "thresholds", "overlay", "out"]
+    bram = design_defaults(Namespace(design="student_bram", student=None, choice=str(choice), **dict.fromkeys(keys)))
+    assert bram.student == "s16" and bram.network == "student" and bram.project == "anomaly_student"
+    assert bram.encoder_dir == "build/hls4ml_student/s16" and bram.vectors == "build/hls4ml_student/s16/vectors.txt"
+    assert bram.thresholds == "results/stage5/thresholds.json" and bram.wrapper == "hls/student_bram"
+    assert bram.overlay == "overlay_student_bram" and bram.out == "build/board_payload_student_bram"
+    assert bram.folder == "anomaly-z1-student-bram" and bram.sizes == BRAM_SIZES == [1, 2, 4, 16, 256, 2048]
+    assert bram.max_events == 2048 and max(bram.sizes) <= bram.max_events
 
 
 def test_tail_weights_and_tail_correlation():
@@ -150,3 +167,21 @@ def test_cosim_and_event_loop_parsers(tmp_path):
                    "<PipelineII>15</PipelineII><PipelineDepth>27</PipelineDepth></VITIS_LOOP_14_1></SummaryOfLoopLatency>"
                    "</PerformanceEstimates></profile>")
     assert event_loop(tmp_path) == {"event_interval_cycles": 15, "event_iteration_latency_cycles": 27}
+
+
+def test_bram_loop_and_hierarchy_parsers(tmp_path):
+    (tmp_path / "anomaly_trigger_Pipeline_run_csynth.xml").write_text(
+        "<profile><PerformanceEstimates><SummaryOfOverallLatency><Best-caseLatency>16</Best-caseLatency>"
+        "<Worst-caseLatency>2063</Worst-caseLatency></SummaryOfOverallLatency><SummaryOfLoopLatency><run>"
+        "<TripCount><range><min>1</min><max>2048</max></range></TripCount>"
+        "<Latency><range><min>14</min><max>2061</max></range></Latency>"
+        "<PipelineII>1</PipelineII><PipelineDepth>15</PipelineDepth></run></SummaryOfLoopLatency>"
+        "</PerformanceEstimates></profile>")
+    assert loop_summary(tmp_path, "run") == {"ii_cycles": 1, "iteration_latency_cycles": 15, "trip_count": [1, 2048],
+                                             "loop_latency_cycles": [14, 2061], "call_latency_cycles": [16, 2063]}
+    report = tmp_path / "hier.rpt"
+    report.write_text("| bd_wrapper | (top) | 30000 | 29000 | 16 | 278 | 25000 | 61 | 2 | 63 |\n"
+                      "|     trigger          |          bd_trigger_0 |      27000 |      26900 |       0 |  100 | "
+                      "21000 |     58 |      2 |         63 |\n")
+    assert hierarchy_cells(report, "trigger") == {"ip_lut": 27000, "ip_ff": 21000, "ip_ramb36": 58, "ip_ramb18": 2,
+                                                  "ip_dsp": 63}

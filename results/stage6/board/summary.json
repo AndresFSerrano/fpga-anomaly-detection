@@ -1,0 +1,374 @@
+{
+  "system": {
+    "uname": "Linux PYNQ1 5.15.19-xilinx-v2022.1 #1 SMP PREEMPT Mon Apr 11 17:52:14 UTC 2022 armv7l armv7l",
+    "python": "3.10.4",
+    "numpy": "1.21.5",
+    "cpu": "model name\t: ARMv7 Processor rev 0 (v7l)",
+    "cpu_khz": "",
+    "start": "2026-12-06 06:15:55"
+  },
+  "payload": {
+    "n_events": 16384,
+    "threshold": {
+      "fpr": "1e-5",
+      "score": 1.773193679201654,
+      "register_code": 1903952215
+    },
+    "created": "2026-12-06 01:48:52"
+  },
+  "dry_run": false,
+  "batch_limit": 2048,
+  "bench": "static binary from the Vitis arm-linux-gnueabihf-g++ 11.2, -O3 -mcpu=cortex-a9 -mfpu=neon",
+  "overlay": {
+    "pynq": "3.0.1",
+    "fclk0_mhz_after_load": 100.0,
+    "fclk0_mhz": 100.0,
+    "dma": "axi_dma_0@0x40400000",
+    "trigger": "trigger@0x43c00000",
+    "probe": "probe@0x43c10000",
+    "afi0_before": [
+      "0x0",
+      "0xf00"
+    ],
+    "afi0_after": [
+      "0x0",
+      "0xf00"
+    ],
+    "buffers_cacheable": false
+  },
+  "checks": [
+    {
+      "path": "pl_python",
+      "n_events": 1,
+      "events_bit_exact": 1,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 1903952215,
+      "batches": 1,
+      "n_triggered": 0,
+      "expected_n_triggered": 0,
+      "ok": true
+    },
+    {
+      "path": "pl_python",
+      "n_events": 2,
+      "events_bit_exact": 2,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 1903952215,
+      "batches": 1,
+      "n_triggered": 0,
+      "expected_n_triggered": 0,
+      "ok": true
+    },
+    {
+      "path": "pl_python",
+      "n_events": 4,
+      "events_bit_exact": 4,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 1903952215,
+      "batches": 1,
+      "n_triggered": 0,
+      "expected_n_triggered": 0,
+      "ok": true
+    },
+    {
+      "path": "pl_python",
+      "n_events": 16,
+      "events_bit_exact": 16,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 1903952215,
+      "batches": 1,
+      "n_triggered": 0,
+      "expected_n_triggered": 0,
+      "ok": true
+    },
+    {
+      "path": "pl_python",
+      "n_events": 256,
+      "events_bit_exact": 256,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 1903952215,
+      "batches": 1,
+      "n_triggered": 3,
+      "expected_n_triggered": 3,
+      "ok": true
+    },
+    {
+      "path": "pl_python",
+      "n_events": 2048,
+      "events_bit_exact": 2048,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 1903952215,
+      "batches": 1,
+      "n_triggered": 26,
+      "expected_n_triggered": 26,
+      "ok": true
+    },
+    {
+      "path": "pl_threshold_1e-5",
+      "n_events": 16384,
+      "events_bit_exact": 16384,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 1903952215,
+      "batches": 8,
+      "n_triggered": 170,
+      "expected_n_triggered": 170,
+      "ok": true
+    },
+    {
+      "path": "pl_threshold_1e-4",
+      "n_events": 16384,
+      "events_bit_exact": 16384,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 1605632000,
+      "batches": 8,
+      "n_triggered": 578,
+      "expected_n_triggered": 578,
+      "ok": true
+    },
+    {
+      "path": "pl_threshold_zero",
+      "n_events": 16384,
+      "events_bit_exact": 16384,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 0,
+      "batches": 8,
+      "n_triggered": 16384,
+      "expected_n_triggered": 16384,
+      "ok": true
+    },
+    {
+      "path": "pl_threshold_max",
+      "n_events": 16384,
+      "events_bit_exact": 16384,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "threshold": 4294967295,
+      "batches": 8,
+      "n_triggered": 0,
+      "expected_n_triggered": 0,
+      "ok": true
+    },
+    {
+      "path": "pl_c",
+      "n_events": 1,
+      "n_triggered": 0,
+      "expected_n_triggered": 0,
+      "ok": true
+    },
+    {
+      "path": "pl_c",
+      "n_events": 2,
+      "n_triggered": 0,
+      "expected_n_triggered": 0,
+      "ok": true
+    },
+    {
+      "path": "pl_c",
+      "n_events": 4,
+      "n_triggered": 0,
+      "expected_n_triggered": 0,
+      "ok": true
+    },
+    {
+      "path": "pl_c",
+      "n_events": 16,
+      "n_triggered": 0,
+      "expected_n_triggered": 0,
+      "ok": true
+    },
+    {
+      "path": "pl_c",
+      "n_events": 256,
+      "n_triggered": 3,
+      "expected_n_triggered": 3,
+      "ok": true
+    },
+    {
+      "path": "pl_c",
+      "n_events": 2048,
+      "n_triggered": 26,
+      "expected_n_triggered": 26,
+      "ok": true
+    },
+    {
+      "path": "pl_c_buffer",
+      "n_events": 2048,
+      "events_bit_exact": 2048,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "ok": true
+    },
+    {
+      "path": "fabric_beats",
+      "ok": true
+    },
+    {
+      "n_events": 16384,
+      "events_bit_exact": 16384,
+      "mu_mismatches": 0,
+      "log_var_mismatches": 0,
+      "score_mismatches": 0,
+      "trigger_mismatches": 0,
+      "first_mismatch": -1,
+      "bit_exact": true,
+      "path": "arm",
+      "threshold": 1903952215,
+      "batches": 8,
+      "n_triggered": 170,
+      "expected_n_triggered": 170,
+      "ok": true
+    }
+  ],
+  "all_ok": true,
+  "pl_fit": {
+    "us_per_event": 0.18,
+    "overhead_us": 5.57
+  },
+  "fabric": {
+    "source": "pl_c",
+    "fclk0_mhz": 100.0,
+    "first_event_cycles": 36,
+    "first_event_us": 0.36,
+    "first_event_cycles_range": [
+      36,
+      32788
+    ],
+    "batch_cycles": {
+      "1": 37,
+      "2": 55,
+      "4": 91,
+      "16": 307,
+      "256": 4627,
+      "2048": 36883
+    },
+    "interval_cycles_range": [
+      2,
+      2
+    ],
+    "beats_ok": true,
+    "hls_first_event_cycles": 86,
+    "hls_interval_cycles": 18,
+    "cycles_per_event": 18.0,
+    "offset_cycles": 19.0,
+    "us_per_event": 0.18
+  },
+  "gap": {
+    "source": "pl_c",
+    "fclk0_mhz": 100.0,
+    "gap_cycles": {
+      "1": 22,
+      "2": 23,
+      "4": 25,
+      "16": 37,
+      "256": 277,
+      "2048": 2069
+    },
+    "gap_cycles_range": {
+      "1": [
+        22,
+        22
+      ],
+      "2": [
+        23,
+        23
+      ],
+      "4": [
+        25,
+        25
+      ],
+      "16": [
+        37,
+        37
+      ],
+      "256": [
+        277,
+        277
+      ],
+      "2048": [
+        2069,
+        2069
+      ]
+    },
+    "last_in_cycles": {
+      "1": 14,
+      "2": 29,
+      "4": 59,
+      "16": 239,
+      "256": 3839,
+      "2048": 30719
+    },
+    "hls": {
+      "run_interval_cycles": 1,
+      "run_iteration_latency_cycles": 15,
+      "network_latency_cycles": 10,
+      "network_interval_cycles": 1
+    },
+    "ii_cycles": 1.0,
+    "c_plus_l_cycles": 22.0,
+    "c_plus_l_us": 0.22,
+    "max_residual_cycles": 0.0,
+    "events_per_s_at_ii": 100000000
+  },
+  "arm_over_pl": {
+    "1": 73.1,
+    "2": 99.11,
+    "4": 188.06,
+    "16": 581.56,
+    "256": 1559.01,
+    "2048": 1706.62
+  },
+  "end": "2026-12-06 06:16:52"
+}

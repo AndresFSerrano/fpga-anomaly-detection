@@ -1,0 +1,38 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2022.2 (win64) Build 3671981 Fri Oct 14 05:00:03 MDT 2022
+| Date         : Sun Dec  6 01:47:59 2026
+| Host         : ANDRESSERRANOPC running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -hierarchical_depth 2 -file Z:/Repos/fisica/fpga-anomaly-detection/results/stage6/reports/student_bram_100_probe_utilization_hier.rpt
+| Design       : bd_wrapper
+| Device       : xc7z020clg400-1
+| Speed File   : -1
+| Design State : Routed
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++----------------------+-----------------------+------------+------------+---------+------+-------+--------+--------+------------+
+|       Instance       |         Module        | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs  | RAMB36 | RAMB18 | DSP Blocks |
++----------------------+-----------------------+------------+------------+---------+------+-------+--------+--------+------------+
+| bd_wrapper           |                 (top) |      17608 |      17119 |      16 |  473 | 15258 |     61 |      2 |         57 |
+|   bd_i               |                    bd |      17608 |      17119 |      16 |  473 | 15258 |     61 |      2 |         57 |
+|     axi_dma_0        |        bd_axi_dma_0_0 |       1530 |       1415 |       8 |  107 |  2257 |      2 |      2 |          0 |
+|     axi_mem_intercon | bd_axi_mem_intercon_0 |        519 |        508 |       8 |    3 |   628 |      0 |      0 |          0 |
+|     irq_concat       |       bd_irq_concat_0 |          0 |          0 |       0 |    0 |     0 |      0 |      0 |          0 |
+|     probe            |            bd_probe_0 |        308 |        308 |       0 |    0 |   365 |      0 |      0 |          0 |
+|     ps7              |              bd_ps7_0 |          0 |          0 |       0 |    0 |     0 |      0 |      0 |          0 |
+|     ps7_axi_periph   |   bd_ps7_axi_periph_0 |        517 |        456 |       0 |   61 |   638 |      0 |      0 |          0 |
+|     rst_ps7_fclk0    |    bd_rst_ps7_fclk0_0 |         17 |         16 |       0 |    1 |    29 |      0 |      0 |          0 |
+|     trigger          |          bd_trigger_0 |      14720 |      14419 |       0 |  301 | 11341 |     59 |      0 |         57 |
++----------------------+-----------------------+------------+------------+---------+------+-------+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

@@ -14,6 +14,8 @@ AP_IDLE = 0x4
 AP_DONE = 0x2
 FIRST_CYCLES = 202
 INTERVAL_CYCLES = 179
+GAP_CYCLES = 16
+GAP_INTERVAL_CYCLES = 1
 
 
 class Buffer(np.ndarray):
@@ -64,6 +66,7 @@ class MockTrigger:
         self.probe.values[PROBE_ID] = PROBE_ID_VALUE
         self.armed = set()
         self.batches = 0
+        self.batch_sizes = []
 
     @staticmethod
     def buffer(shape, physical_address):
@@ -102,29 +105,36 @@ class MockTrigger:
                   "last_out": FIRST_CYCLES + (n_events - 1) * INTERVAL_CYCLES + N_OUT_WORDS - 1,
                   "in_beats": n_events * N_IN_WORDS, "out_beats": n_events * N_OUT_WORDS,
                   "min_interval": 2 ** 32 - 1 if single else INTERVAL_CYCLES,
-                  "max_interval": 0 if single else INTERVAL_CYCLES}
+                  "max_interval": 0 if single else INTERVAL_CYCLES,
+                  "gap": GAP_CYCLES + (n_events - 1) * GAP_INTERVAL_CYCLES, "last_in": n_events * N_IN_WORDS - 1}
         self.probe.values.update({PROBE_REGISTERS[name]: value for name, value in values.items()})
 
     def maybe_run(self):
         if self.armed != {MM2S_LENGTH, S2MM_LENGTH, AP_CTRL}:
             return
         n_events = self.ip.values[N_EVENTS]
+        first = (self.dma.values.get(MM2S_SA, 0) - IN_PHYS) // (N_IN_WORDS * WORD_BYTES)
         wanted = {MM2S_LENGTH: n_events * N_IN_WORDS * WORD_BYTES, S2MM_LENGTH: n_events * N_OUT_WORDS * WORD_BYTES,
-                  MM2S_SA: IN_PHYS, S2MM_DA: OUT_PHYS}
+                  MM2S_SA: IN_PHYS + first * N_IN_WORDS * WORD_BYTES,
+                  S2MM_DA: OUT_PHYS + first * N_OUT_WORDS * WORD_BYTES}
         for offset, value in wanted.items():
             if self.dma.values.get(offset) != value:
                 raise RuntimeError(f"DMA register {offset:#x} = {self.dma.values.get(offset)}, expected {value}")
-        np.asarray(self.in_buf[:n_events]).tofile(self.work / "in.bin")
+        if first < 0 or first + n_events > len(self.in_buf):
+            raise RuntimeError(f"events {first} to {first + n_events} fall outside the buffers")
+        np.asarray(self.in_buf[first:first + n_events]).tofile(self.work / "in.bin")
         result = subprocess.run([*self.command, "run", str(self.work / "in.bin"), str(n_events),
                                  str(self.ip.values[THRESHOLD]), str(self.work / "out.bin")],
                                 cwd=self.cwd, capture_output=True, text=True, check=True)
-        self.out_buf[:n_events] = np.fromfile(self.work / "out.bin", dtype=np.uint64).reshape(n_events, N_OUT_WORDS)
+        outputs = np.fromfile(self.work / "out.bin", dtype=np.uint64).reshape(n_events, N_OUT_WORDS)
+        self.out_buf[first:first + n_events] = outputs
         self.ip.values[N_TRIGGERED] = int(result.stdout.split(",")[3])
         self.ip.values[AP_CTRL] = AP_DONE | AP_IDLE
         self.dma.values.update({MM2S_DMASR: DMA_IDLE, S2MM_DMASR: DMA_IDLE})
         self.probe_batch(n_events)
         self.armed.clear()
         self.batches += 1
+        self.batch_sizes.append(n_events)
 
 
 def open_mock(command, work, largest, cwd=None, fclk0_mhz=FCLK0_MHZ):

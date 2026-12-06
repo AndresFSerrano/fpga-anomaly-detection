@@ -3,13 +3,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from ad.board import (DMA_BASE, N_IN_WORDS, N_OUT_WORDS, PROBE_BASE, PROBE_DONE, PROBE_VLNV, TRIGGER_BASE,
-                      compare_outputs, count_triggers, fabric_from_readings, find_ip, hwh_address_map, hwh_parameters,
-                      linear_fit, max_events, pl_estimate_us, score_codes, signed, tile_events, unpack_inputs,
-                      unpack_outputs, with_threshold)
+from ad.board import (DMA_BASE, GAP_COLUMNS, N_IN_WORDS, N_OUT_WORDS, PROBE_BASE, PROBE_DONE, PROBE_GAP_REVISION,
+                      PROBE_VLNV, TRIGGER_BASE, compare_outputs, count_triggers, fabric_from_readings, find_ip, gap_fit,
+                      hwh_address_map, hwh_parameters, linear_fit, max_events, pl_estimate_us, score_codes, signed,
+                      tile_events, unpack_inputs, unpack_outputs, with_threshold)
 from ad.hls import output_words, pack_words, poly_score, quantize_fixed, score_code, to_raw
 
-OVERLAY_HWH = Path(__file__).resolve().parents[1] / "overlay" / "anomaly_trigger.hwh"
+ROOT = Path(__file__).resolve().parents[1]
+OVERLAYS = ["overlay", "overlay_student", "overlay_student_bram"]
 
 
 def latent(n, seed):
@@ -93,9 +94,18 @@ def test_pl_estimate_and_linear_fit():
     assert slope == pytest.approx(1.6) and intercept == pytest.approx(12.0)
 
 
-def probe_reading(first, last, n_events, low=179, high=181, status=PROBE_DONE):
+def test_gap_fit_gives_the_interval_and_the_single_event_gap():
+    n = np.array([1, 2, 4, 16, 256, 2048])
+    interval, latency = gap_fit(n, 19 + (n - 1) * 1)
+    assert interval == pytest.approx(1.0) and latency == pytest.approx(19.0)
+    interval, latency = gap_fit(n, 25 + (n - 1) * 15)
+    assert interval == pytest.approx(15.0) and latency == pytest.approx(25.0)
+
+
+def probe_reading(first, last, n_events, low=179, high=181, status=PROBE_DONE, gap=19, last_in=None):
     return {"status": status, "first_out": first, "last_out": last, "in_beats": n_events * N_IN_WORDS,
-            "out_beats": n_events * N_OUT_WORDS, "min_interval": low, "max_interval": high}
+            "out_beats": n_events * N_OUT_WORDS, "min_interval": low, "max_interval": high, "gap": gap,
+            "last_in": n_events * N_IN_WORDS - 1 if last_in is None else last_in}
 
 
 def test_fabric_columns_take_upper_medians_and_check_every_beat():
@@ -103,11 +113,21 @@ def test_fabric_columns_take_upper_medians_and_check_every_beat():
                 probe_reading(231, 2995, 16)]
     assert fabric_from_readings(readings, 16, 100.0) == {
         "fabric_first_cycles": 231, "fabric_batch_cycles": 3000, "fabric_first_us": 2.31, "fabric_batch_us": 30.0,
-        "fabric_interval_min": 178, "fabric_interval_max": 181, "fabric_beats_ok": True}
+        "fabric_interval_min": 178, "fabric_interval_max": 181, "fabric_beats_ok": True,
+        **dict.fromkeys(GAP_COLUMNS)}
     assert not fabric_from_readings(readings + [probe_reading(230, 3000, 15)], 16, 100.0)["fabric_beats_ok"]
     assert not fabric_from_readings([probe_reading(230, 3000, 16, status=1)], 16, 100.0)["fabric_beats_ok"]
     single = fabric_from_readings([probe_reading(230, 231, 1, 2 ** 32 - 1, 0)], 1, 100.0)
     assert single["fabric_interval_min"] is None and single["fabric_interval_max"] is None and single["fabric_beats_ok"]
+
+
+def test_gap_columns_read_the_register_as_signed_cycles():
+    readings = [probe_reading(250, 300, 16, gap=34), probe_reading(250, 300, 16, gap=35, last_in=241),
+                probe_reading(250, 300, 16, gap=34)]
+    columns = fabric_from_readings(readings, 16, 100.0, gap=True)
+    assert [columns[name] for name in GAP_COLUMNS] == [34, 34, 35, 239]
+    streaming = fabric_from_readings([probe_reading(20, 40, 2, gap=2 ** 32 - 9)], 2, 100.0, gap=True)
+    assert streaming["fabric_gap_cycles"] == streaming["fabric_gap_min"] == -9
 
 
 def test_find_ip_picks_the_core_by_type():
@@ -134,18 +154,24 @@ def test_hwh_parsing_on_a_minimal_file(tmp_path):
     assert hwh_parameters(path, "ps7")["PCW_ACT_FPGA0_PERIPHERAL_FREQMHZ"] == "100.000000"
 
 
-@pytest.mark.skipif(not OVERLAY_HWH.exists(), reason="overlay not built")
-def test_overlay_address_map_matches_the_board_program():
-    addresses = {vlnv.rsplit(":", 1)[0]: (base, high) for base, high, vlnv in hwh_address_map(OVERLAY_HWH).values()}
+@pytest.mark.parametrize("overlay", OVERLAYS)
+def test_overlay_address_map_matches_the_board_program(overlay):
+    hwh = ROOT / overlay / "anomaly_trigger.hwh"
+    if not hwh.exists():
+        pytest.skip(f"{overlay} not built")
+    addresses = {vlnv.rsplit(":", 1)[0]: (base, high) for base, high, vlnv in hwh_address_map(hwh).values()}
     assert addresses["xilinx.com:ip:axi_dma"] == (DMA_BASE, DMA_BASE + 0xFFFF)
     assert addresses["user:hls:anomaly_trigger"] == (TRIGGER_BASE, TRIGGER_BASE + 0xFFFF)
     assert addresses[PROBE_VLNV.rstrip(":")] == (PROBE_BASE, PROBE_BASE + 0xFFFF)
-    assert hwh_parameters(OVERLAY_HWH, "probe")["OUT_WORDS"] == str(N_OUT_WORDS)
-    ps = hwh_parameters(OVERLAY_HWH, "ps7")
+    probe = hwh_parameters(hwh, "probe")
+    assert probe["OUT_WORDS"] == str(N_OUT_WORDS)
+    if overlay == "overlay_student_bram":
+        assert probe["REVISION"] == str(PROBE_GAP_REVISION)
+    ps = hwh_parameters(hwh, "ps7")
     assert ps["PCW_S_AXI_HP0_DATA_WIDTH"] == "64" and ps["PCW_IOPLL_CTRL_FBDIV"] == "20"
     divisor = int(ps["PCW_FCLK0_PERIPHERAL_DIVISOR0"]) * int(ps["PCW_FCLK0_PERIPHERAL_DIVISOR1"])
     assert float(ps["PCW_ACT_FPGA0_PERIPHERAL_FREQMHZ"]) == pytest.approx(1000.0 / divisor, abs=1e-3)
     assert float(ps["PCW_ACT_FPGA0_PERIPHERAL_FREQMHZ"]) <= 100.0
-    dma = hwh_parameters(OVERLAY_HWH, "axi_dma_0")
+    dma = hwh_parameters(hwh, "axi_dma_0")
     assert dma["c_sg_length_width"] == "26" and dma["c_include_sg"] == "0"
     assert dma["c_m_axis_mm2s_tdata_width"] == "64" and dma["c_s_axis_s2mm_tdata_width"] == "64"

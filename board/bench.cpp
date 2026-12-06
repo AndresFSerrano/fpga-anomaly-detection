@@ -152,18 +152,22 @@ const unsigned PROBE_IN_BEATS = 0x10;
 const unsigned PROBE_OUT_BEATS = 0x14;
 const unsigned PROBE_MIN_INTERVAL = 0x18;
 const unsigned PROBE_MAX_INTERVAL = 0x1C;
+const unsigned PROBE_GAP = 0x20;
+const unsigned PROBE_LAST_IN = 0x24;
 const unsigned PROBE_DONE = 0x2;
 }
 
 struct probe_stats {
     std::vector<uint32_t> first_out;
     std::vector<uint32_t> last_out;
+    std::vector<int32_t> gap;
+    std::vector<uint32_t> last_in;
     uint32_t min_interval;
     uint32_t max_interval;
     bool beats_ok;
 };
 
-static uint32_t median(std::vector<uint32_t> &values) {
+template <typename T> static T median(std::vector<T> &values) {
     std::sort(values.begin(), values.end());
     return values[values.size() / 2];
 }
@@ -171,6 +175,8 @@ static uint32_t median(std::vector<uint32_t> &values) {
 static void read_probe(volatile uint32_t *probe, unsigned n_events, probe_stats &stats) {
     stats.first_out.push_back((uint32_t)probe[regs::PROBE_FIRST_OUT / 4]);
     stats.last_out.push_back((uint32_t)probe[regs::PROBE_LAST_OUT / 4]);
+    stats.gap.push_back((int32_t)probe[regs::PROBE_GAP / 4]);
+    stats.last_in.push_back((uint32_t)probe[regs::PROBE_LAST_IN / 4]);
     stats.min_interval = std::min(stats.min_interval, (uint32_t)probe[regs::PROBE_MIN_INTERVAL / 4]);
     stats.max_interval = std::max(stats.max_interval, (uint32_t)probe[regs::PROBE_MAX_INTERVAL / 4]);
     stats.beats_ok = stats.beats_ok && probe[regs::PROBE_IN_BEATS / 4] == n_events * trigger::N_IN_WORDS &&
@@ -229,7 +235,7 @@ static int mode_pl(int argc, char **argv) {
     double min_us = atof(argv[9]) * 1e6;
     for (unsigned n_events : sizes) {
         std::vector<double> times;
-        probe_stats stats = {std::vector<uint32_t>(), std::vector<uint32_t>(), UINT32_MAX, 0, true};
+        probe_stats stats = {{}, {}, {}, {}, UINT32_MAX, 0, true};
         unsigned n_triggered = 0;
         steady::time_point first = steady::now();
         do {
@@ -241,8 +247,10 @@ static int mode_pl(int argc, char **argv) {
         } while (elapsed_us(first) < min_us || times.size() < 10);
         printf("check,pl,%u,%u,0\n", n_events, n_triggered);
         print_timing("pl", n_events, times);
-        printf("fabric,pl,%u,%zu,%u,%u,%u,%u,%d\n", n_events, stats.first_out.size(), median(stats.first_out),
-               median(stats.last_out), stats.min_interval, stats.max_interval, stats.beats_ok ? 1 : 0);
+        printf("fabric,pl,%u,%zu,%u,%u,%u,%u,%d,%d,%d,%d,%u\n", n_events, stats.first_out.size(),
+               median(stats.first_out), median(stats.last_out), stats.min_interval, stats.max_interval,
+               stats.beats_ok ? 1 : 0, median(stats.gap), *std::min_element(stats.gap.begin(), stats.gap.end()),
+               *std::max_element(stats.gap.begin(), stats.gap.end()), median(stats.last_in));
         fflush(stdout);
     }
     close(fd);
