@@ -3,9 +3,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from ad.board import (DMA_BASE, TRIGGER_BASE, compare_outputs, count_triggers, find_ip, hwh_address_map,
-                      hwh_parameters, linear_fit, max_events, pl_estimate_us, score_codes, signed, tile_events,
-                      unpack_inputs, unpack_outputs, with_threshold)
+from ad.board import (DMA_BASE, N_IN_WORDS, N_OUT_WORDS, PROBE_BASE, PROBE_DONE, PROBE_VLNV, TRIGGER_BASE,
+                      compare_outputs, count_triggers, fabric_from_readings, find_ip, hwh_address_map, hwh_parameters,
+                      linear_fit, max_events, pl_estimate_us, score_codes, signed, tile_events, unpack_inputs,
+                      unpack_outputs, with_threshold)
 from ad.hls import output_words, pack_words, poly_score, quantize_fixed, score_code, to_raw
 
 OVERLAY_HWH = Path(__file__).resolve().parents[1] / "overlay" / "anomaly_trigger.hwh"
@@ -92,10 +93,29 @@ def test_pl_estimate_and_linear_fit():
     assert slope == pytest.approx(1.6) and intercept == pytest.approx(12.0)
 
 
+def probe_reading(first, last, n_events, low=179, high=181, status=PROBE_DONE):
+    return {"status": status, "first_out": first, "last_out": last, "in_beats": n_events * N_IN_WORDS,
+            "out_beats": n_events * N_OUT_WORDS, "min_interval": low, "max_interval": high}
+
+
+def test_fabric_columns_take_upper_medians_and_check_every_beat():
+    readings = [probe_reading(230, 3000, 16), probe_reading(228, 2990, 16, 178, 180), probe_reading(240, 3010, 16),
+                probe_reading(231, 2995, 16)]
+    assert fabric_from_readings(readings, 16, 100.0) == {
+        "fabric_first_cycles": 231, "fabric_batch_cycles": 3000, "fabric_first_us": 2.31, "fabric_batch_us": 30.0,
+        "fabric_interval_min": 178, "fabric_interval_max": 181, "fabric_beats_ok": True}
+    assert not fabric_from_readings(readings + [probe_reading(230, 3000, 15)], 16, 100.0)["fabric_beats_ok"]
+    assert not fabric_from_readings([probe_reading(230, 3000, 16, status=1)], 16, 100.0)["fabric_beats_ok"]
+    single = fabric_from_readings([probe_reading(230, 231, 1, 2 ** 32 - 1, 0)], 1, 100.0)
+    assert single["fabric_interval_min"] is None and single["fabric_interval_max"] is None and single["fabric_beats_ok"]
+
+
 def test_find_ip_picks_the_core_by_type():
     ip_dict = {"axi_dma_0": {"phys_addr": DMA_BASE, "type": "xilinx.com:ip:axi_dma:7.1"},
-               "trigger": {"phys_addr": TRIGGER_BASE, "type": "user:hls:anomaly_trigger:1.0"}}
+               "trigger": {"phys_addr": TRIGGER_BASE, "type": "user:hls:anomaly_trigger:1.0"},
+               "probe": {"phys_addr": PROBE_BASE, "type": "xilinx.com:module_ref:axis_probe:1.0"}}
     assert find_ip(ip_dict, "user:hls:anomaly_trigger:") == ("trigger", TRIGGER_BASE)
+    assert find_ip(ip_dict, PROBE_VLNV) == ("probe", PROBE_BASE)
     with pytest.raises(LookupError):
         find_ip(ip_dict, "xilinx.com:ip:axi_gpio:")
 
@@ -119,6 +139,8 @@ def test_overlay_address_map_matches_the_board_program():
     addresses = {vlnv.rsplit(":", 1)[0]: (base, high) for base, high, vlnv in hwh_address_map(OVERLAY_HWH).values()}
     assert addresses["xilinx.com:ip:axi_dma"] == (DMA_BASE, DMA_BASE + 0xFFFF)
     assert addresses["user:hls:anomaly_trigger"] == (TRIGGER_BASE, TRIGGER_BASE + 0xFFFF)
+    assert addresses[PROBE_VLNV.rstrip(":")] == (PROBE_BASE, PROBE_BASE + 0xFFFF)
+    assert hwh_parameters(OVERLAY_HWH, "probe")["OUT_WORDS"] == str(N_OUT_WORDS)
     ps = hwh_parameters(OVERLAY_HWH, "ps7")
     assert ps["PCW_S_AXI_HP0_DATA_WIDTH"] == "64" and ps["PCW_IOPLL_CTRL_FBDIV"] == "20"
     divisor = int(ps["PCW_FCLK0_PERIPHERAL_DIVISOR0"]) * int(ps["PCW_FCLK0_PERIPHERAL_DIVISOR1"])

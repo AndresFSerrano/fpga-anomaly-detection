@@ -6,6 +6,11 @@ set steps [lrange $argv 3 end]
 set work [file join $root build vivado $tag]
 set out [file join $work out]
 set reports [file join $root results stage4 reports]
+set dest [file join $root overlay]
+if {[string match "student*" $tag]} {
+    set reports [file join $root results stage5 reports]
+    set dest [file join $root overlay_student]
+}
 set bd_name bd
 set_param general.maxThreads 2
 
@@ -61,6 +66,8 @@ proc build_bd {root work ip_zip bd_name mhz} {
     update_ip_catalog -add_ip $ip_zip -repo_path $repo
     update_ip_catalog -rebuild
     add_files -fileset constrs_1 -norecurse [file join $root board overlay.xdc]
+    add_files -norecurse [file join $root board axis_probe.v]
+    update_compile_order -fileset sources_1
 
     create_bd_design $bd_name
     set ps [create_bd_cell -type ip -vlnv xilinx.com:ip:processing_system7 ps7]
@@ -70,8 +77,9 @@ proc build_bd {root work ip_zip bd_name mhz} {
     set dma [create_bd_cell -type ip -vlnv xilinx.com:ip:axi_dma axi_dma_0]
     set_property -dict [dma_config] $dma
     create_bd_cell -type ip -vlnv user:hls:anomaly_trigger:1.0 trigger
+    create_bd_cell -type module -reference axis_probe probe
     set periph [create_bd_cell -type ip -vlnv xilinx.com:ip:axi_interconnect ps7_axi_periph]
-    set_property -dict [list CONFIG.NUM_SI {1} CONFIG.NUM_MI {2}] $periph
+    set_property -dict [list CONFIG.NUM_SI {1} CONFIG.NUM_MI {3}] $periph
     set mem [create_bd_cell -type ip -vlnv xilinx.com:ip:axi_interconnect axi_mem_intercon]
     set_property -dict [list CONFIG.NUM_SI {2} CONFIG.NUM_MI {1}] $mem
     set irq [create_bd_cell -type ip -vlnv xilinx.com:ip:xlconcat irq_concat]
@@ -81,11 +89,14 @@ proc build_bd {root work ip_zip bd_name mhz} {
     connect_bd_intf_net [get_bd_intf_pins ps7/M_AXI_GP0] [get_bd_intf_pins ps7_axi_periph/S00_AXI]
     connect_bd_intf_net [get_bd_intf_pins ps7_axi_periph/M00_AXI] [get_bd_intf_pins axi_dma_0/S_AXI_LITE]
     connect_bd_intf_net [get_bd_intf_pins ps7_axi_periph/M01_AXI] [get_bd_intf_pins trigger/s_axi_control]
+    connect_bd_intf_net [get_bd_intf_pins ps7_axi_periph/M02_AXI] [get_bd_intf_pins probe/s_axi]
     connect_bd_intf_net [get_bd_intf_pins axi_dma_0/M_AXI_MM2S] [get_bd_intf_pins axi_mem_intercon/S00_AXI]
     connect_bd_intf_net [get_bd_intf_pins axi_dma_0/M_AXI_S2MM] [get_bd_intf_pins axi_mem_intercon/S01_AXI]
     connect_bd_intf_net [get_bd_intf_pins axi_mem_intercon/M00_AXI] [get_bd_intf_pins ps7/S_AXI_HP0]
-    connect_bd_intf_net [get_bd_intf_pins axi_dma_0/M_AXIS_MM2S] [get_bd_intf_pins trigger/in_r]
-    connect_bd_intf_net [get_bd_intf_pins trigger/out_r] [get_bd_intf_pins axi_dma_0/S_AXIS_S2MM]
+    connect_bd_intf_net [get_bd_intf_pins axi_dma_0/M_AXIS_MM2S] [get_bd_intf_pins probe/s_axis_in]
+    connect_bd_intf_net [get_bd_intf_pins probe/m_axis_in] [get_bd_intf_pins trigger/in_r]
+    connect_bd_intf_net [get_bd_intf_pins trigger/out_r] [get_bd_intf_pins probe/s_axis_out]
+    connect_bd_intf_net [get_bd_intf_pins probe/m_axis_out] [get_bd_intf_pins axi_dma_0/S_AXIS_S2MM]
 
     connect_bd_net [get_bd_pins axi_dma_0/mm2s_introut] [get_bd_pins irq_concat/In0]
     connect_bd_net [get_bd_pins axi_dma_0/s2mm_introut] [get_bd_pins irq_concat/In1]
@@ -96,6 +107,7 @@ proc build_bd {root work ip_zip bd_name mhz} {
     foreach pin {
         ps7/M_AXI_GP0_ACLK ps7/S_AXI_HP0_ACLK
         ps7_axi_periph/ACLK ps7_axi_periph/S00_ACLK ps7_axi_periph/M00_ACLK ps7_axi_periph/M01_ACLK
+        ps7_axi_periph/M02_ACLK probe/aclk
         axi_mem_intercon/ACLK axi_mem_intercon/S00_ACLK axi_mem_intercon/S01_ACLK axi_mem_intercon/M00_ACLK
         axi_dma_0/s_axi_lite_aclk axi_dma_0/m_axi_mm2s_aclk axi_dma_0/m_axi_s2mm_aclk
         trigger/ap_clk rst_ps7_fclk0/slowest_sync_clk
@@ -108,12 +120,15 @@ proc build_bd {root work ip_zip bd_name mhz} {
     set aresetn [get_bd_pins rst_ps7_fclk0/peripheral_aresetn]
     foreach pin {
         ps7_axi_periph/S00_ARESETN ps7_axi_periph/M00_ARESETN ps7_axi_periph/M01_ARESETN
+        ps7_axi_periph/M02_ARESETN probe/aresetn
         axi_mem_intercon/S00_ARESETN axi_mem_intercon/S01_ARESETN axi_mem_intercon/M00_ARESETN
         axi_dma_0/axi_resetn trigger/ap_rst_n
     } {
         connect_bd_net $aresetn [get_bd_pins $pin]
     }
 
+    assign_bd_address -offset 0x43C10000 -range 0x00010000 -target_address_space [get_bd_addr_spaces ps7/Data] \
+        [get_bd_addr_segs probe/s_axi/*]
     assign_bd_address
     set_property offset 0x40400000 [get_bd_addr_segs {ps7/Data/SEG_axi_dma_0_Reg}]
     set_property range 64K [get_bd_addr_segs {ps7/Data/SEG_axi_dma_0_Reg}]
@@ -204,7 +219,6 @@ if {"impl" in $steps} {
     implement $root $work $out $reports $tag $bd_name $steps
 }
 if {"overlay" in $steps} {
-    set dest [file join $root overlay]
     file mkdir $dest
     foreach name {anomaly_trigger.bit anomaly_trigger.hwh} {
         file copy -force [file join $out $name] [file join $dest $name]

@@ -13,10 +13,12 @@ from pathlib import Path
 import numpy as np
 
 from ad.board import (AFI0_BASE, AFI_32BIT, AFI_RDCHAN_CTRL, AFI_WRCHAN_CTRL, AP_CTRL, AP_DONE_OR_IDLE, AP_START,
-                      DMA_BASE, DMA_ERRORS, DMA_IDLE, DMA_RESET, DMA_RUN, DMA_VLNV, FCLK0_MHZ, MM2S_DMACR, MM2S_DMASR,
-                      MM2S_LENGTH, MM2S_SA, N_EVENTS, N_IN_WORDS, N_OUT_WORDS, N_TRIGGERED, S2MM_DMACR, S2MM_DMASR,
-                      S2MM_DA, S2MM_LENGTH, THRESHOLD, TRIGGER_BASE, TRIGGER_VLNV, WORD_BYTES, compare_outputs,
-                      count_triggers, find_ip, linear_fit, max_events, pl_estimate_us, tile_events, with_threshold)
+                      DMA_BASE, DMA_ERRORS, DMA_IDLE, DMA_RESET, DMA_RUN, DMA_VLNV, FABRIC_COLUMNS, FCLK0_MHZ,
+                      MM2S_DMACR, MM2S_DMASR, MM2S_LENGTH, MM2S_SA, N_EVENTS, N_IN_WORDS, N_OUT_WORDS, N_TRIGGERED,
+                      PROBE_BASE, PROBE_CLEAR, PROBE_ID, PROBE_ID_VALUE, PROBE_REGISTERS, PROBE_VLNV, S2MM_DMACR,
+                      S2MM_DMASR, S2MM_DA, S2MM_LENGTH, THRESHOLD, TRIGGER_BASE, TRIGGER_VLNV, WORD_BYTES,
+                      compare_outputs, count_triggers, fabric_columns, fabric_from_readings, find_ip, linear_fit,
+                      max_events, pl_estimate_us, tile_events, with_threshold)
 
 HERE = Path(__file__).resolve().parent
 TIMEOUT_S = 5.0
@@ -78,7 +80,7 @@ def allocate_buffer(allocate, shape):
 
 
 def open_board(manifest, largest):
-    """Load the overlay, set FCLK0, check the address map and allocate the DMA buffers."""
+    """Load the overlay, set FCLK0, check the address map and the probe ID and allocate the DMA buffers."""
     import pynq
     from pynq import MMIO, Overlay, allocate
     from pynq.ps import Clocks
@@ -91,9 +93,18 @@ def open_board(manifest, largest):
     if abs(info["fclk0_mhz"] - wanted) > 0.5:
         raise SystemExit(f"FCLK0 is {info['fclk0_mhz']} MHz, expected {wanted}")
     (dma_name, dma_base), (ip_name, ip_base) = find_ip(overlay.ip_dict, DMA_VLNV), find_ip(overlay.ip_dict, TRIGGER_VLNV)
-    info.update({"dma": f"{dma_name}@{dma_base:#x}", "trigger": f"{ip_name}@{ip_base:#x}"})
-    if (dma_base, ip_base) != (DMA_BASE, TRIGGER_BASE):
-        raise SystemExit(f"address map {dma_base:#x}, {ip_base:#x} differs from {DMA_BASE:#x}, {TRIGGER_BASE:#x}")
+    try:
+        probe_name, probe_base = find_ip(overlay.ip_dict, PROBE_VLNV)
+    except LookupError:
+        probe_name, probe_base = "probe (not in ip_dict, .hwh address)", PROBE_BASE
+    info.update({"dma": f"{dma_name}@{dma_base:#x}", "trigger": f"{ip_name}@{ip_base:#x}",
+                 "probe": f"{probe_name}@{probe_base:#x}"})
+    if (dma_base, ip_base, probe_base) != (DMA_BASE, TRIGGER_BASE, PROBE_BASE):
+        raise SystemExit(f"address map {dma_base:#x}, {ip_base:#x}, {probe_base:#x} differs from "
+                         f"{DMA_BASE:#x}, {TRIGGER_BASE:#x}, {PROBE_BASE:#x}")
+    probe = MMIO(PROBE_BASE, 0x10000)
+    if probe.read(PROBE_ID) != PROBE_ID_VALUE:
+        raise SystemExit(f"probe ID {probe.read(PROBE_ID):#x}, expected {PROBE_ID_VALUE:#x}")
     afi = MMIO(AFI0_BASE, 0x100)
     info["afi0_before"] = [hex(afi.read(AFI_RDCHAN_CTRL)), hex(afi.read(AFI_WRCHAN_CTRL))]
     for offset in (AFI_RDCHAN_CTRL, AFI_WRCHAN_CTRL):
@@ -102,7 +113,8 @@ def open_board(manifest, largest):
     in_buf, cached_in = allocate_buffer(allocate, (largest, N_IN_WORDS))
     out_buf, cached_out = allocate_buffer(allocate, (largest, N_OUT_WORDS))
     info["buffers_cacheable"] = cached_in or cached_out
-    hardware = {"dma": MMIO(DMA_BASE, 0x10000), "ip": MMIO(TRIGGER_BASE, 0x10000), "in_buf": in_buf, "out_buf": out_buf}
+    hardware = {"dma": MMIO(DMA_BASE, 0x10000), "ip": MMIO(TRIGGER_BASE, 0x10000), "probe": probe, "in_buf": in_buf,
+                "out_buf": out_buf}
     return hardware, info
 
 
@@ -144,6 +156,11 @@ def run_batch(hardware, n_events, threshold):
     return elapsed, int(ip.read(N_TRIGGERED))
 
 
+def read_probe(hardware):
+    """Probe registers after a batch."""
+    return {name: int(hardware["probe"].read(offset)) for name, offset in PROBE_REGISTERS.items()}
+
+
 def checked_run(hardware, n_events, threshold, expected):
     """Clear the output buffer, run one batch and compare it bit by bit."""
     out_buf = hardware["out_buf"]
@@ -158,8 +175,8 @@ def checked_run(hardware, n_events, threshold, expected):
     return elapsed, check
 
 
-def timing_row(path, n_events, times_us, manifest, fclk_mhz):
-    """One CSV row from the per-batch times of a path."""
+def timing_row(path, n_events, times_us, manifest, fclk_mhz, fabric=None):
+    """One CSV row from the per-batch times of a path, with the probe columns when there are any."""
     times_us = np.sort(np.asarray(times_us, dtype=float))
     median = float(np.median(times_us))
     hls = manifest["hls"]
@@ -167,16 +184,18 @@ def timing_row(path, n_events, times_us, manifest, fclk_mhz):
     return {"path": path, "n_events": n_events, "reps": len(times_us), "median_us": round(median, 3),
             "min_us": round(float(times_us[0]), 3), "us_per_event": round(median / n_events, 4),
             "events_per_s": round(n_events / median * 1e6, 1) if median > 0 else None,
-            "pl_estimate_us": round(estimate, 3)}
+            "pl_estimate_us": round(estimate, 3), **(fabric or dict.fromkeys(FABRIC_COLUMNS))}
 
 
 def python_timing(hardware, n_events, threshold, min_seconds):
-    """Repeat a batch from Python until min_seconds have passed, at least three times."""
-    times = []
+    """Repeat a batch from Python until min_seconds have passed, at least three times, clearing and reading the probe."""
+    times, readings = [], []
     first = time.perf_counter()
     while time.perf_counter() - first < min_seconds or len(times) < 3:
+        hardware["probe"].write(PROBE_CLEAR, 1)
         times.append(run_batch(hardware, n_events, threshold)[0])
-    return times
+        readings.append(read_probe(hardware))
+    return times, readings
 
 
 def prebuilt_bench():
@@ -192,7 +211,7 @@ def prebuilt_bench():
     return prebuilt if usable else None
 
 
-def bench_binary(cxx, compile_here):
+def bench_binary(cxx, compile_here, project="anomaly_encoder"):
     """The C++ model of the IP: the cross-compiled binary, or bench.cpp compiled here with the hls4ml sources."""
     target = HERE / "build" / ("bench.exe" if os.name == "nt" else "bench")
     if target.exists():
@@ -204,21 +223,27 @@ def bench_binary(cxx, compile_here):
     arch = ARM_FLAGS if platform.machine().startswith("arm") else []
     static = ["-static"] if os.name == "nt" else []
     command = [cxx, "-O3", "-std=c++14", *arch, *static, "-Ihls", "-Ifirmware", "-Ifirmware/ap_types", "-Iinclude",
-               "bench.cpp", "hls/anomaly_trigger.cpp", "firmware/anomaly_encoder.cpp", "-o", str(target)]
+               "bench.cpp", "hls/anomaly_trigger.cpp", f"firmware/{project}.cpp", "-o", str(target)]
     print("compiling the C++ model of the IP (several minutes on the board)", flush=True)
     subprocess.run(command, cwd=HERE, check=True)
     return target, " ".join(command[:-2])
 
 
 def run_bench(binary, *args):
-    """Run bench from firmware/, where the hls4ml weights load from, and parse its check and timing lines."""
+    """Run bench from firmware/, where the hls4ml weights load from, and parse its check, timing and fabric lines."""
     result = subprocess.run([str(binary), *[str(arg) for arg in args]], cwd=HERE / "firmware", capture_output=True,
                             text=True)
     if result.returncode != 0:
         raise RuntimeError(f"bench {args[0]} failed: {result.stderr.strip()}")
-    checks = [line.split(",") for line in result.stdout.splitlines() if line.startswith("check,")]
-    timings = [line.split(",") for line in result.stdout.splitlines() if line.startswith("timing,")]
-    return checks, timings
+    lines = [line.split(",") for line in result.stdout.splitlines()]
+    return tuple([line for line in lines if line[0] == kind] for kind in ("check", "timing", "fabric"))
+
+
+def fabric_from_bench(line, fclk_mhz):
+    """Probe columns from a bench fabric line: size, repetitions, median cycles, interval range and beat check."""
+    _, _, n_events, _, first, batch, interval_min, interval_max, beats_ok = line
+    return fabric_columns(int(n_events), int(first), int(batch), int(interval_min), int(interval_max), beats_ok == "1",
+                          fclk_mhz)
 
 
 def pl_checks(hardware, manifest, arrays, sizes, threshold):
@@ -236,45 +261,49 @@ def pl_checks(hardware, manifest, arrays, sizes, threshold):
 
 
 def pl_timing(hardware, manifest, binary, sizes, threshold, min_seconds, fclk_mhz, expected):
-    """Timing rows from Python and from bench pl, and a check of the buffer bench pl left behind."""
-    rows = [timing_row("pl_python", n, python_timing(hardware, n, threshold, min_seconds), manifest, fclk_mhz)
-            for n in sizes]
-    checks = []
-    if binary is None:
-        return rows, checks
-    bench_checks, timings = run_bench(binary, "pl", hex(DMA_BASE), hex(TRIGGER_BASE),
-                                      hex(hardware["in_buf"].physical_address),
-                                      hex(hardware["out_buf"].physical_address), threshold,
-                                      ",".join(str(n) for n in sizes), min_seconds)
-    for _, _, n_events, reps, median, minimum in timings:
-        row = timing_row("pl_c", int(n_events), [float(median)], manifest, fclk_mhz)
-        row.update({"reps": int(reps), "min_us": float(minimum)})
-        rows.append(row)
-    for _, _, n_events, n_triggered, _ in bench_checks:
-        n_events = int(n_events)
-        wanted = count_triggers(expected[:n_events])
-        checks.append({"path": "pl_c", "n_events": n_events, "n_triggered": int(n_triggered),
-                       "expected_n_triggered": wanted, "ok": int(n_triggered) == wanted})
-    hardware["out_buf"].invalidate()
-    check = compare_outputs(hardware["out_buf"][:sizes[-1]], expected[:sizes[-1]])
-    checks.append({"path": "pl_c_buffer", **check, "ok": check["bit_exact"]})
+    """Timing rows with probe cycles from Python and from bench pl, checks of the buffer bench pl left and of the beats."""
+    rows, checks = [], []
+    for n in sizes:
+        times, readings = python_timing(hardware, n, threshold, min_seconds)
+        rows.append(timing_row("pl_python", n, times, manifest, fclk_mhz, fabric_from_readings(readings, n, fclk_mhz)))
+    if binary is not None:
+        bench_checks, timings, fabric = run_bench(binary, "pl", hex(DMA_BASE), hex(TRIGGER_BASE), hex(PROBE_BASE),
+                                                  hex(hardware["in_buf"].physical_address),
+                                                  hex(hardware["out_buf"].physical_address), threshold,
+                                                  ",".join(str(n) for n in sizes), min_seconds)
+        probe = {int(line[2]): fabric_from_bench(line, fclk_mhz) for line in fabric}
+        for _, _, n_events, reps, median, minimum in timings:
+            row = timing_row("pl_c", int(n_events), [float(median)], manifest, fclk_mhz, probe.get(int(n_events)))
+            row.update({"reps": int(reps), "min_us": float(minimum)})
+            rows.append(row)
+        for _, _, n_events, n_triggered, _ in bench_checks:
+            n_events = int(n_events)
+            wanted = count_triggers(expected[:n_events])
+            checks.append({"path": "pl_c", "n_events": n_events, "n_triggered": int(n_triggered),
+                           "expected_n_triggered": wanted, "ok": int(n_triggered) == wanted})
+        hardware["out_buf"].invalidate()
+        check = compare_outputs(hardware["out_buf"][:sizes[-1]], expected[:sizes[-1]])
+        checks.append({"path": "pl_c_buffer", **check, "ok": check["bit_exact"]})
+    checks.append({"path": "fabric_beats", "ok": all(row["fabric_beats_ok"] is True for row in rows)})
     return rows, checks
 
 
 def arm_baseline(binary, manifest, arrays, sizes, threshold, min_seconds, fclk_mhz):
     """Bit-exact check and timing of the same C++ model on the ARM."""
     work = HERE / "build"
+    work.mkdir(exist_ok=True)
     largest = max(sizes)
     tile_events(arrays["inputs"], max(largest, len(arrays["inputs"]))).tofile(work / "inputs.bin")
     n_check = len(arrays["inputs"])
-    bench_checks, _ = run_bench(binary, "run", work / "inputs.bin", n_check, threshold, work / "outputs.bin")
+    bench_checks, _, _ = run_bench(binary, "run", work / "inputs.bin", n_check, threshold, work / "outputs.bin")
     got = np.fromfile(work / "outputs.bin", dtype=np.uint64)
     check = compare_outputs(got, arrays["expected"])
     n_triggered = int(bench_checks[0][3])
     check.update({"path": "arm", "threshold": threshold, "n_triggered": n_triggered,
                   "expected_n_triggered": count_triggers(arrays["expected"])})
     check["ok"] = check["bit_exact"] and n_triggered == check["expected_n_triggered"]
-    _, timings = run_bench(binary, "arm", work / "inputs.bin", threshold, ",".join(str(n) for n in sizes), min_seconds)
+    _, timings, _ = run_bench(binary, "arm", work / "inputs.bin", threshold, ",".join(str(n) for n in sizes),
+                              min_seconds)
     rows = []
     for _, _, n_events, reps, median, minimum in timings:
         row = timing_row("arm", int(n_events), [float(median)], manifest, fclk_mhz)
@@ -283,13 +312,40 @@ def arm_baseline(binary, manifest, arrays, sizes, threshold, min_seconds, fclk_m
     return rows, [check]
 
 
-def summarize(rows, checks, info):
-    """Fit of the C-driven PL times, speedups and the overall verdict."""
+def fabric_summary(rows, hls, fclk_mhz):
+    """Probe cycles of the bench pl rows, or of the Python ones without bench: first event, batches, their fit and HLS."""
+    measured = [row for row in rows if row["fabric_batch_cycles"] is not None]
+    if not measured:
+        return None
+    source = "pl_c" if any(row["path"] == "pl_c" for row in measured) else "pl_python"
+    chosen = [row for row in measured if row["path"] == source]
+    n_events, first, batch = zip(*sorted((row["n_events"], row["fabric_first_cycles"], row["fabric_batch_cycles"])
+                                         for row in chosen))
+    lows = [row["fabric_interval_min"] for row in chosen if row["fabric_interval_min"] is not None]
+    highs = [row["fabric_interval_max"] for row in chosen if row["fabric_interval_max"] is not None]
+    summary = {"source": source, "fclk0_mhz": fclk_mhz, "first_event_cycles": first[0],
+               "first_event_us": round(first[0] / fclk_mhz, 3), "first_event_cycles_range": [min(first), max(first)],
+               "batch_cycles": dict(zip(n_events, batch)),
+               "interval_cycles_range": [min(lows), max(highs)] if lows else None,
+               "beats_ok": all(row["fabric_beats_ok"] for row in measured),
+               "hls_first_event_cycles": hls["first_event_cycles"], "hls_interval_cycles": hls["interval_cycles"]}
+    if len(n_events) >= 2:
+        slope, intercept = linear_fit(n_events, batch)
+        summary.update({"cycles_per_event": round(slope, 2), "offset_cycles": round(intercept, 1),
+                        "us_per_event": round(slope / fclk_mhz, 4)})
+    return summary
+
+
+def summarize(rows, checks, info, hls):
+    """Fit of the C-driven PL times, the fabric probe section, speedups and the overall verdict."""
     summary = {**info, "checks": checks, "all_ok": all(check["ok"] for check in checks)}
     pl = sorted((row["n_events"], row["median_us"]) for row in rows if row["path"] == "pl_c")
     if len(pl) >= 2:
         slope, intercept = linear_fit(*zip(*pl))
         summary["pl_fit"] = {"us_per_event": round(slope, 4), "overhead_us": round(intercept, 2)}
+    fabric = fabric_summary(rows, hls, float(info["overlay"]["fclk0_mhz"]))
+    if fabric is not None:
+        summary["fabric"] = fabric
     by_size = {}
     for row in rows:
         by_size.setdefault(row["n_events"], {})[row["path"]] = row["median_us"]
@@ -320,9 +376,10 @@ def print_summary(rows, summary):
         print(f"{check['path']:>20} n={check.get('n_events', '-'):>6} {exact}, n_triggered "
               f"{check.get('n_triggered')} (expected {check.get('expected_n_triggered')}) {flag}")
     for row in rows:
+        fabric = "" if row["fabric_batch_us"] is None else f", fabric {row['fabric_batch_us']:.1f} us"
         print(f"{row['path']:>10} n={row['n_events']:>6} median {row['median_us']:>12.1f} us "
-              f"{row['events_per_s'] or 0:>12.0f} events/s (PL estimate {row['pl_estimate_us']:.1f} us)")
-    print({key: summary[key] for key in ("pl_fit", "arm_over_pl", "all_ok") if key in summary})
+              f"{row['events_per_s'] or 0:>12.0f} events/s (PL estimate {row['pl_estimate_us']:.1f} us{fabric})")
+    print({key: summary[key] for key in ("pl_fit", "fabric", "arm_over_pl", "all_ok") if key in summary})
 
 
 def main():
@@ -336,7 +393,7 @@ def main():
     threshold = int(manifest["threshold"]["register_code"])
     info = {"system": system_info(), "payload": {key: manifest[key] for key in ("n_events", "threshold", "created")},
             "dry_run": args.dry_run}
-    binary, info["bench"] = bench_binary(args.cxx, args.compile)
+    binary, info["bench"] = bench_binary(args.cxx, args.compile, manifest.get("project", "anomaly_encoder"))
     if args.dry_run:
         from mock_pynq import open_mock
         hardware, info["overlay"] = open_mock([binary], HERE / "build" / "mock", largest, HERE / "firmware",
@@ -356,7 +413,7 @@ def main():
         arm_rows, arm_checks = arm_baseline(binary, manifest, arrays, arm_sizes, threshold, args.min_seconds, fclk_mhz)
         rows += arm_rows
         checks += arm_checks
-    summary = summarize(rows, checks, info)
+    summary = summarize(rows, checks, info, manifest["hls"])
     write_results(HERE / args.results, rows, summary)
     print_summary(rows, summary)
     hardware["in_buf"].freebuffer()

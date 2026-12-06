@@ -1,17 +1,19 @@
-"""Software stand-in for the overlay in a dry run: DMA and IP register files whose batches run on the C++ model."""
+"""Software stand-in for the overlay in a dry run: DMA, IP and probe register files whose batches run on the C++ model."""
 import subprocess
 from pathlib import Path
 
 import numpy as np
 
 from ad.board import (AP_CTRL, AP_START, DMA_IDLE, DMA_RESET, FCLK0_MHZ, MM2S_DMACR, MM2S_DMASR, MM2S_LENGTH,
-                      MM2S_SA, N_EVENTS, N_IN_WORDS, N_OUT_WORDS, N_TRIGGERED, S2MM_DA, S2MM_DMASR, S2MM_LENGTH,
-                      THRESHOLD, WORD_BYTES)
+                      MM2S_SA, N_EVENTS, N_IN_WORDS, N_OUT_WORDS, N_TRIGGERED, PROBE_CLEAR, PROBE_DONE, PROBE_ID,
+                      PROBE_ID_VALUE, PROBE_REGISTERS, S2MM_DA, S2MM_DMASR, S2MM_LENGTH, THRESHOLD, WORD_BYTES)
 
 IN_PHYS = 0x16000000
 OUT_PHYS = 0x1E000000
 AP_IDLE = 0x4
 AP_DONE = 0x2
+FIRST_CYCLES = 202
+INTERVAL_CYCLES = 179
 
 
 class Buffer(np.ndarray):
@@ -47,7 +49,7 @@ class Registers:
 
 
 class MockTrigger:
-    """DMA plus anomaly trigger: a batch runs once ap_start and both transfer lengths have been written."""
+    """DMA, anomaly trigger and probe: a batch runs once ap_start and both transfer lengths have been written."""
 
     def __init__(self, command, work, largest, cwd=None):
         self.command, self.work, self.cwd = [str(part) for part in command], Path(work), cwd
@@ -57,6 +59,9 @@ class MockTrigger:
         self.dma = Registers(self.dma_write)
         self.ip = Registers(self.ip_write, self.ip_read)
         self.ip.values[AP_CTRL] = AP_IDLE
+        self.probe = Registers(self.probe_write)
+        self.probe_write(PROBE_CLEAR)
+        self.probe.values[PROBE_ID] = PROBE_ID_VALUE
         self.armed = set()
         self.batches = 0
 
@@ -86,6 +91,20 @@ class MockTrigger:
         if offset == AP_CTRL:
             self.ip.values[AP_CTRL] &= ~AP_DONE
 
+    def probe_write(self, offset):
+        if offset == PROBE_CLEAR:
+            self.probe.values.update(dict.fromkeys(PROBE_REGISTERS.values(), 0))
+            self.probe.values[PROBE_REGISTERS["min_interval"]] = 2 ** 32 - 1
+
+    def probe_batch(self, n_events):
+        single = n_events < 2
+        values = {"status": PROBE_DONE, "first_out": FIRST_CYCLES,
+                  "last_out": FIRST_CYCLES + (n_events - 1) * INTERVAL_CYCLES + N_OUT_WORDS - 1,
+                  "in_beats": n_events * N_IN_WORDS, "out_beats": n_events * N_OUT_WORDS,
+                  "min_interval": 2 ** 32 - 1 if single else INTERVAL_CYCLES,
+                  "max_interval": 0 if single else INTERVAL_CYCLES}
+        self.probe.values.update({PROBE_REGISTERS[name]: value for name, value in values.items()})
+
     def maybe_run(self):
         if self.armed != {MM2S_LENGTH, S2MM_LENGTH, AP_CTRL}:
             return
@@ -103,6 +122,7 @@ class MockTrigger:
         self.ip.values[N_TRIGGERED] = int(result.stdout.split(",")[3])
         self.ip.values[AP_CTRL] = AP_DONE | AP_IDLE
         self.dma.values.update({MM2S_DMASR: DMA_IDLE, S2MM_DMASR: DMA_IDLE})
+        self.probe_batch(n_events)
         self.armed.clear()
         self.batches += 1
 
@@ -110,5 +130,6 @@ class MockTrigger:
 def open_mock(command, work, largest, cwd=None, fclk0_mhz=FCLK0_MHZ):
     """Hardware dict and overlay info shaped like open_board in run_board.py; command runs the C++ model."""
     mock = MockTrigger(command, work, largest, cwd)
-    hardware = {"dma": mock.dma, "ip": mock.ip, "in_buf": mock.in_buf, "out_buf": mock.out_buf, "mock": mock}
+    hardware = {"dma": mock.dma, "ip": mock.ip, "probe": mock.probe, "in_buf": mock.in_buf, "out_buf": mock.out_buf,
+                "mock": mock}
     return hardware, {"fclk0_mhz": fclk0_mhz, "mock": True}
